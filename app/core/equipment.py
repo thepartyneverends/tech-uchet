@@ -1,11 +1,10 @@
 import psycopg
 from fastapi import HTTPException
 
-from app.config import FAULTS as faults
 from app.config import ROLES as roles
 from app.core import database as db
 from app.core import signals
-from app.models.equipment import EditForm
+from app.models.equipment import DeviceParameters, EditForm
 
 tables = ("site", "cabinet", "device")
 catalog = signals.models
@@ -18,6 +17,8 @@ def edit_equipment(form: EditForm, role: str):
         role == "admin" or role == "master" and operation == "add"
     ):
         raise HTTPException(403)
+    if table == "site" and operation == "add":
+        raise HTTPException(403, "Состав объектов на плане фиксирован")
     name = form.name.strip()
     if table == "device" and operation in ("add", "rename") and name not in catalog:
         raise HTTPException(400, "Выберите модель из каталога ОВЕН")
@@ -74,16 +75,15 @@ def edit_equipment(form: EditForm, role: str):
                             409,
                             "Смена модели невозможна. Есть несовместимые сигналы или служебные параметры.",
                         )
+                    if existing["name"] != name:
+                        connection.execute(
+                            "UPDATE device SET voltage=NULL, temperature=37, load_current=1.42 WHERE id=%s",
+                            (record_id,),
+                        )
                 connection.execute(
                     "update " + table + " set name=%s where id=%s", (name, record_id)
                 )
                 msg = "Переименование"
-            elif operation == "fault" and table == "device" and form.fault in faults:
-                name = connection.execute(
-                    "update device set fault=%s where id=%s returning inventory",
-                    (form.fault, record_id),
-                ).fetchone()["inventory"]
-                msg = form.fault
             else:
                 raise HTTPException(400)
             connection.execute(
@@ -95,3 +95,25 @@ def edit_equipment(form: EditForm, role: str):
             409, "Проверьте уникальность, заполнение полей и наличие вложенных записей."
         )
     return {"message": msg}
+
+
+def set_parameters(device_id: int, params: DeviceParameters, role: str):
+    if role != "admin":
+        raise HTTPException(403)
+    with db.connect() as connection:
+        device = connection.execute(
+            "SELECT name, inventory FROM device WHERE id=%s FOR UPDATE", (device_id,)
+        ).fetchone()
+        if not device:
+            raise HTTPException(404)
+        if params.load_current is not None and device["name"] not in signals.power:
+            raise HTTPException(422, "Выходной ток задаётся только для блока питания")
+        connection.execute(
+            "UPDATE device SET voltage=%s, temperature=%s, load_current=coalesce(%s, load_current) "
+            "WHERE id=%s", (params.voltage, params.temperature, params.load_current, device_id)
+        )
+        detail = f"{device['inventory']} · {params.voltage} В · {params.temperature} °C"
+        if params.load_current is not None:
+            detail += f" · {params.load_current} А"
+        connection.execute("INSERT INTO event(actor, detail) VALUES (%s, %s)", (roles[role], detail))
+    return {"message": "Параметры сохранены"}

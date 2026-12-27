@@ -65,7 +65,7 @@ function initPage(load) {
         try {
             const user = await fetchAPI('/auth/me');
             const logout = byId('logout');
-            logout.textContent = user.name + ' · Выйти';
+            byId('current-role').textContent = user.name;
             logout.onclick = async () => {
                 await fetchAPI('/auth/logout', {
                     method: 'POST'

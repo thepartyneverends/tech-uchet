@@ -37,7 +37,7 @@ function showChannels(data, role) {
         const row = document.querySelector('tbody').insertRow();
         row.id = slot.replace(' ', '-');
         const lamp = element('i', '', 'dot');
-        const fault = ['Сбой питания', 'Нет связи', 'Ошибка канала'].includes(device.raw);
+        const fault = device.raw === 'Сбой питания';
         lamp.style.background = !signal ? '#bdc9d1' : fault || signal.broken ? '#db3636' : signal.health === 'Предупреждение' ? '#df9b00' : '#009954';
         row.insertCell().append(lamp, slot);
         row.insertCell().textContent = signal?.name || 'Не подключен';
@@ -68,7 +68,10 @@ function renderReadings(data, role) {
     const {device} = data;
     byId('front').innerHTML = data.drawing;
     const style = device.fault === 'Норма' ? 'ok' : device.fault === 'Предупреждение' ? 'warning' : 'bad';
-    byId('status').replaceChildren(element('b', device.fault, style));
+    const status = device.issues.length ? device.issues.join(' · ') : device.fault;
+    byId('status').replaceChildren(element('b', status, style));
+    const {low, high, overheat} = device.limits;
+    byId('limits').textContent = `Учебные пороги: питание ${low}–${high} В, перегрев от ${overheat} °C.`;
     const metrics = byId('metrics');
     metrics.replaceChildren();
     byId('channels').hidden = Boolean(data.power);
@@ -80,16 +83,15 @@ function renderReadings(data, role) {
             metrics.append(item);
         });
     } else {
-        const missing = device.raw === 'Нет связи';
-        metrics.append(element('span', 'Питание ' + (missing ? '—' : device.raw === 'Сбой питания' ? '17 В' : '24 В')),
-            element('span', 'Температура ' + (missing ? '—' : device.raw === 'Перегрев' ? '82 °C' : '37 °C')));
+        metrics.append(element('span', 'Питание ' + device.voltage + ' В'),
+            element('span', 'Температура ' + device.temperature + ' °C'));
         for (const item of device.service) {
-            const value = missing || device.raw === 'Сбой питания' ? '—' : item.val + ' ' + item.unit;
+            const value = device.raw === 'Сбой питания' ? '—' : item.val + ' ' + item.unit;
             metrics.append(element('span', item.name + ' ' + value));
         }
         showChannels(data, role);
     }
-    byId('live').textContent = 'Показания задаёт администратор. Границы диапазона входят в норму.';
+    byId('live').textContent = data.power ? 'Мощность равна произведению напряжения и тока.' : 'Границы диапазона канала входят в норму.';
 }
 
 // У мастера и оператора обновляем карточку, если администратор изменил данные.
@@ -129,19 +131,17 @@ initPage(async role => {
     renderReadings(data, role);
     if (role !== 'admin') watchDevice(data, role);
     if (role === 'admin') {
-        const form = section('Состояние устройства');
-        const select = element('select');
-        for (const state of ['Норма', 'Перегрев', 'Сбой питания', 'Нет связи']) select.add(new Option(state, state));
-        select.value = device.raw;
-        form.append(select, element('button', 'Применить'));
-        form.onsubmit = e => {
-            e.preventDefault();
-            save('/sites/edit', {
-                op: 'fault',
-                table: 'device',
-                id: pageId,
-                fault: select.value
-            })
+        const panel = byId('parameters');
+        const form = panel.querySelector('form');
+        panel.hidden = false;
+        byId('current-field').hidden = !data.power;
+        form.elements.load_current.disabled = !data.power;
+        for (const input of form.querySelectorAll('input')) input.value = device[input.name];
+        form.onsubmit = event => {
+            event.preventDefault();
+            const params = {};
+            for (const [key, value] of new FormData(form)) params[key] = Number(value);
+            save('/devices/' + pageId + '/parameters', params);
         };
         manage('device', device, pageUrl('cabinet', cabinet.id), await fetchAPI('/devices/models'));
     }

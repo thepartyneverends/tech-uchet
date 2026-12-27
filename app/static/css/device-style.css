@@ -54,3 +54,8 @@
 #editor .break {display: flex; align-items: center; cursor: pointer}
 .break input {width: 18px; height: 18px; accent-color: #b92525}
 .channels td:nth-child(4) {white-space: nowrap}
+
+#parameters form {align-items: end}
+#parameters label {display: grid; gap: 5px}
+#parameters input {width: 165px}
+#limits {display: block; color: #4a6074; line-height: 1.5}

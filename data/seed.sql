@@ -12,9 +12,9 @@ BEGIN
     SELECT id, 'ШУ-0' || row_number() OVER (ORDER BY id)
     FROM site ORDER BY id;
 
-    INSERT INTO device (cabinet, name, inventory, fault)
+    INSERT INTO device (cabinet, name, inventory, temperature)
     SELECT c.id, d.model, 'АУ-' || (100 + 4 * (c.num - 1) + d.offset_id),
-           CASE WHEN c.num = 4 AND d.model = 'МВ210-101' THEN 'Перегрев' ELSE 'Норма' END
+           CASE WHEN c.num = 4 AND d.model = 'МВ210-101' THEN 82 ELSE 37 END
     FROM (SELECT id, row_number() OVER (ORDER BY id) AS num FROM cabinet) c
     CROSS JOIN (VALUES
         ('ПЛК210', 0),
@@ -23,8 +23,8 @@ BEGIN
     ) AS d(model, offset_id)
     ORDER BY c.id, d.offset_id;
 
-    INSERT INTO device (cabinet, name, inventory)
-    SELECT id, 'БП120К-24', 'БП-' || lpad(id::text, 3, '0')
+    INSERT INTO device (cabinet, name, inventory, temperature)
+    SELECT id, 'БП120К-24', 'БП-' || lpad(id::text, 3, '0'), 38
     FROM cabinet ORDER BY id;
 
     INSERT INTO channel (device, name, unit, val, slot, min_val, max_val)

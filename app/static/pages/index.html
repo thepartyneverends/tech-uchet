@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/factory-style.css">
     <script defer src="/static/js/main.js"></script>
-    <script defer src="/static/js/equipment.js"></script>
     <script defer src="/static/js/index-script.js"></script>
 </head>
 <body>
@@ -17,7 +16,10 @@
             <a href="/" class="nav-item">ПЛАН ПРЕДПРИЯТИЯ</a>
             <a href="/pages/registry.html" class="nav-item">РЕЕСТР УСТРОЙСТВ</a>
             <a href="/pages/events.html" class="nav-item">ЖУРНАЛ</a>
-            <button id="logout">Выйти</button>
+            <div class="account">
+                <span id="current-role"></span>
+                <button id="logout" type="button">Выйти</button>
+            </div>
         </div>
     </div>
     <div class="container">
@@ -43,7 +45,6 @@
             </div>
         </div>
         <div id="factory"></div>
-        <div id="controls"></div>
         <p id="error" class="bad" role="alert"></p>
     </div>
 </body>

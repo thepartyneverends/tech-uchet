@@ -2,18 +2,23 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EditForm(BaseModel):
     table: str
-    op: Literal["add", "delete", "rename", "fault"]
+    op: Literal["add", "delete", "rename"]
     id: int = 0
     name: str = ""
     site: int | None = None
     cabinet: int | None = None
     inventory: str = ""
-    fault: str = ""
+
+
+class DeviceParameters(BaseModel):
+    voltage: float = Field(ge=0, le=1000, allow_inf_nan=False)
+    temperature: float = Field(ge=-273.15, le=1000, allow_inf_nan=False)
+    load_current: float | None = Field(default=None, ge=0, le=1000, allow_inf_nan=False)
 
 
 class SignalForm(BaseModel):

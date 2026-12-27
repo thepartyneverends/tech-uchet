@@ -129,8 +129,43 @@ class StandTest(unittest.TestCase):
         self.assertNotIn("eth_order", device)
         key = str(device["signals"]["AI 01"]["id"])
         self.assertEqual(get_values()[key], 55)
-        form.op, form.fault = "fault", "Нет связи"
-        edit_equipment(form, "admin")
+        from app.core.equipment import set_parameters
+        from app.models.equipment import DeviceParameters
+        set_parameters(form.id, DeviceParameters(voltage=17, temperature=37), "admin")
         self.assertEqual(get_values()[key], "—")
         form.op = "delete"
         edit_equipment(form, "admin")
+
+    def test_fixed_plan(self):
+        from app.core.equipment import edit_equipment
+        from app.models.equipment import EditForm
+
+        for role in ("operator", "master", "admin"):
+            form = EditForm(table="site", op="add", name="Новый объект")
+            self.rejected(403, edit_equipment, form, role)
+
+    def test_parameters(self):
+        from app.core.equipment import set_parameters
+        from app.models.equipment import DeviceParameters
+        from app.core.signals import get_values, voltage_limits
+
+        self.assertEqual(voltage_limits("БП100К-12"), (10.8, 13.2))
+        def save(params, role):
+            set_parameters(13, params, role)
+
+        params = DeviceParameters(voltage=24, temperature=82, load_current=2)
+        for role in ("master", "operator"):
+            self.rejected(403, save, params, role)
+        for voltage, temperature, expected in (
+            (24, 82, "Перегрев"), (24, 80, "Перегрев"),
+            (17, 82, "Сбой питания"), (17, 37, "Сбой питания"),
+            (26.41, 37, "Сбой питания"), (26.4, 37, "Норма"),
+            (21.6, 79.9, "Норма"), (24, 38, "Норма"),
+        ):
+            params.voltage, params.temperature = voltage, temperature
+            save(params, "admin")
+            card = self.loader.get_cabinet(device_id=13)
+            self.assertEqual(card["device"]["fault"], expected)
+            registry = next(x for x in self.loader.get_registry() if x["id"] == 13)
+            self.assertEqual(registry["fault"], expected)
+        self.assertEqual(get_values()["ps13-3"], "48.00 Вт")

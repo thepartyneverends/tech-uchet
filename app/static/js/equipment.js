@@ -72,7 +72,6 @@ function modelPicker(form, models, current = '') {
 
 function addForm(table, parent = {}, models = []) {
     const names = {
-        site: 'объект',
         cabinet: 'электрощит',
         device: 'устройство'
     };
