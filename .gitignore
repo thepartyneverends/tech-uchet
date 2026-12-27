@@ -12,3 +12,6 @@ wheels/
 *.dump
 *.sqlite*
 .ruff_cache/
+
+DEFENSE.md
+*.docx
