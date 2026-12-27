@@ -1,11 +1,17 @@
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
-from pathlib import Path
-from contextlib import asynccontextmanager
+from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
+
+# При запуске файла из PyCharm добавляем корень проекта для импорта app.
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import API_TITLE, API_DESCRIPTION, API_VERSION, API_V1_PREFIX, HOST, PORT, RELOAD
 from app.api.routers import auth, sites, cabinets, devices, signals, ethernet, events
@@ -81,5 +87,6 @@ if __name__ == "__main__":
         host=HOST,
         port=PORT,
         reload=RELOAD,
+        reload_dirs=[str(static_dir.parent)] if RELOAD else None,
         log_level="info"
     )

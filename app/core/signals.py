@@ -25,31 +25,6 @@ def seed_supply(c, cabinet):
     )
 
 
-def migrate():
-    with db.connect() as c:
-        c.execute("create table if not exists versioning (tag text primary key)")
-        if not c.execute(
-            "insert into versioning values ('fixed-io-v1') on conflict do nothing returning tag"
-        ).fetchone():
-            return
-        c.execute(
-            "alter table channel add column slot text, add column health text not null default 'Норма',add unique(device,slot)"
-        )
-        for d in c.execute("select id,name from device").fetchall():
-            ids = slots(d["name"])
-            for h in c.execute(
-                "select id,name from channel where device=%s order by id", (d["id"],)
-            ).fetchall():
-                if h["name"] == "Цикл ПЛК" and d["name"].startswith("ПЛК"):
-                    continue
-                if ids:
-                    c.execute(
-                        "update channel set slot=%s where id=%s", (ids.pop(0), h["id"])
-                    )
-        for b in c.execute("select id from cabinet").fetchall():
-            seed_supply(c, b["id"])
-
-
 def prepare(rows):
     by_id = {m["id"]: m for m in rows[2]}
     for m in rows[2]:
@@ -76,30 +51,6 @@ def telemetry(d):
     amps = 1.42 + 0.1 * math.sin(t / 2)
     temp = (82 if d["fault"] == "Перегрев" else 38) + 0.4 * math.cos(t / 4)
     return [f"{v:.2f} В", f"{amps:.2f} А", f"{temp:.1f} °C", f"{v * amps:.1f} Вт"]
-
-
-def migrate_ethernet():
-    with db.connect() as c:
-        if not c.execute(
-            "insert into versioning values ('manual-lan-v1') on conflict do nothing returning tag"
-        ).fetchone():
-            return
-        c.execute(
-            "alter table device add column eth_order integer check(eth_order>0), add unique(cabinet,eth_order) deferrable initially deferred"
-        )
-        for cab in c.execute("select id from cabinet").fetchall():
-            rows = c.execute(
-                "select id,name from device where cabinet=%s order by id", (cab["id"],)
-            ).fetchall()
-            rows.sort(
-                key=lambda x: (
-                    2 if x["name"] in power else 0 if x["name"].startswith("ПЛК") else 1
-                )
-            )
-            for pos, m in enumerate(rows, 1):
-                c.execute("update device set eth_order=%s where id=%s", (pos, m["id"]))
-                if m["name"] in power:
-                    break
 
 
 def get_values():

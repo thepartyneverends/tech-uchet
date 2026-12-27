@@ -2,12 +2,10 @@
 
 import os
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi import HTTPException
-from psycopg.conninfo import make_conninfo
 
 
 class StandTest(unittest.TestCase):
@@ -16,15 +14,6 @@ class StandTest(unittest.TestCase):
         env = patch.dict(os.environ, TECH_LOCAL="1")
         env.start()
         cls.addClassCleanup(env.stop)
-        if not os.getenv("DATABASE_URL") and os.name == "nt":
-            key = Path(os.environ["LOCALAPPDATA"]) / "TechUchetKM/data.key"
-            os.environ["DATABASE_URL"] = make_conninfo(
-                host="127.0.0.1",
-                port=55450,
-                user="postgres",
-                dbname="postgres",
-                password=key.read_text().strip(),
-            )
         from app.core import database, equipment_processor
 
         cls.loader = equipment_processor
@@ -59,6 +48,17 @@ class StandTest(unittest.TestCase):
         self.assertEqual(card["device"]["inventory"], "АУ-101")
         self.assertEqual(len(card["slots"]), 8)
         self.assertEqual(len(card["device"]["signals"]), 2)
+
+    def test_restart(self):
+        from app.core import database
+
+        with database.connect() as db:
+            db.execute("UPDATE site SET name='Парк после правки' WHERE id=1")
+        database.initialize()
+        with database.connect() as db:
+            name = db.execute("SELECT name FROM site WHERE id=1").fetchone()["name"]
+            self.assertEqual(name, "Парк после правки")
+            self.assertEqual(db.execute("SELECT count(*) AS n FROM channel").fetchone()["n"], 19)
 
     def test_channel(self):
         from app.core.channels import update_channel

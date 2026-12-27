@@ -2,17 +2,70 @@
 
 Курсовая работа по проектированию информационных систем. FastAPI отдаёт HTML и JSON, PostgreSQL хранит объекты, щиты, устройства и сигналы. Приложение имитирует показания, к производственной сети оно не подключается.
 
-## Запуск в Ubuntu 24.04 x86_64
+## Запуск в Ubuntu 24.04
 
-В терминале из корня проекта запустите `bash install.sh` от обычного пользователя. Если проект лежит на общей папке VirtualBox, сначала скопируйте его в домашнюю папку Linux. При необходимости установщик запросит пароль sudo для установки PostgreSQL 16 и python3.12-venv. При отсутствии каталога wheels зависимости устанавливаются из интернета.
+### 1. Получите проект и установите зависимости
 
-Скрипт создаёт .venv, запускает тесты на временной схеме и поднимает приложение. Откройте [план](http://127.0.0.1:5097/) или [Swagger](http://127.0.0.1:5097/docs) внутри Ubuntu. В локальном режиме для всех трёх ролей по умолчанию действует учебный пароль `demo26`. Остановка через Ctrl+C.
+```bash
+sudo apt update
+sudo apt install git python3-venv postgresql
+sudo systemctl enable --now postgresql
+cd ~
+git clone https://github.com/thepartyneverends/tech-uchet.git
+cd tech-uchet
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
-Для повторного запуска откройте корневую папку в PyCharm, выберите существующий интерпретатор .venv/bin/python и запустите [run_ubuntu.py](run_ubuntu.py). Скрипт управляет отдельным экземпляром PostgreSQL 16 в ~/.local/share/tech-uchet, подключается через Unix-сокет и передаёт управление app.main:app. Повторный запуск сохраняет данные. Пустая база получает четыре объекта, четыре щита и 16 устройств. Для тестов выполните `.venv/bin/python run_ubuntu.py --test`.
+Если проект уже клонирован, перейдите в его папку и выполните `git pull --ff-only origin main` вместо повторного клонирования. После обновления снова установите зависимости в окружение проекта.
 
-Если PostgreSQL уже настроен, укажите DATABASE_URL для отдельной учебной базы и TECH_LOCAL=1 в окружении. Из корня проекта с активным виртуальным окружением выполните `python -m app.main`. В PyCharm это конфигурация Python с именем модуля `app.main`. В таком режиме сервер PostgreSQL должен работать заранее.
+### 2. Создайте отдельную базу через терминал
+
+Выполните `sudo -u postgres psql`. Для новой установки введите команды ниже. Команда `\password` дважды запросит новый пароль локальной роли. Если роль или база уже существуют, пропустите соответствующий шаг.
+
+```sql
+CREATE ROLE tech_admin LOGIN;
+\password tech_admin
+CREATE DATABASE tech_uchet OWNER tech_admin;
+\q
+```
+
+Если вы ранее запускали старый стенд через run_ubuntu.py, его данные остаются в отдельном экземпляре PostgreSQL. В новую базу они автоматически не переносятся.
+
+### 3. Настройте подключение
+
+```bash
+cp -n .env.example .env
+chmod 600 .env
+nano .env
+```
+
+Укажите пароль роли tech_admin в DB_PASSWORD. Для значений с пробелами и символом # используйте одинарные кавычки. Локальный файл .env исключён из Git. В app/config.py функция load_dotenv читает его из корня проекта. Переменные окружения имеют приоритет. Если задан DATABASE_URL, приложение подключается по нему вместо DB_HOST, DB_PORT, DB_NAME, DB_USER и DB_PASSWORD.
+
+### 4. Запустите приложение
+
+```bash
+python -m app.main
+```
+
+В PyCharm откройте корень проекта, выберите интерпретатор .venv/bin/python и запустите [app/main.py](app/main.py) кнопкой Run. Используйте один способ запуска за раз.
+
+В браузере Ubuntu откройте [план](http://127.0.0.1:8000/), [Swagger](http://127.0.0.1:8000/docs) или [ReDoc](http://127.0.0.1:8000/redoc). При TECH_LOCAL=1 логины admin, master и operator используют учебный пароль `demo26`. Остановка через Ctrl+C. Повторный запуск из корня проекта выполняется командой `.venv/bin/python -m app.main`.
+
+### 5. Проверьте данные
+
+При запуске сервер выполняет [schema.sql](data/schema.sql) и [seed.sql](data/seed.sql) в одной транзакции. В новой базе появятся 4 объекта, 4 щита, 16 устройств и 19 записей каналов, включая служебные. Повторный запуск сохраняет правки. Если хотите выполнить SQL самостоятельно перед первым запуском, используйте следующую команду.
+
+```bash
+psql -h 127.0.0.1 -U tech_admin -d tech_uchet -v ON_ERROR_STOP=1 -1 -f data/schema.sql -f data/seed.sql
+```
+
+Для проверки связи с PostgreSQL откройте [healthz](http://127.0.0.1:8000/healthz). Команда `.venv/bin/python -m unittest discover -s tests -v` запускает тесты в отдельной временной схеме учебной базы.
 
 ## Сопоставление с дипломом
+
+В [дипломном проекте](https://github.com/thepartyneverends/km-functions-analyzer/blob/main/app/core/data_loader.py) DataLoader читает файл JSON. В курсовой DataLoader читает таблицы PostgreSQL через [connect](app/core/database.py). Справочник моделей остаётся в JSON. Роль PostgreSQL tech_admin используется сервером для работы с базой. Права пользователей интерфейса проверяют обработчики FastAPI.
 
 Основа для сравнения — [km-functions-analyzer, версия bc79420](https://github.com/thepartyneverends/km-functions-analyzer/tree/bc79420). Откройте две папки app рядом. Начните с первых двух строк таблицы.
 
