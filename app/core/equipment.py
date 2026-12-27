@@ -68,12 +68,12 @@ def edit_equipment(form: EditForm, role: str):
                     if any(
                         h["slot"] not in signals.slots(name)
                         for h in connection.execute(
-                            "select slot from channel where device=%s", (record_id,)
+                            "select slot from channel where device=%s and slot is not null", (record_id,)
                         )
                     ):
                         raise HTTPException(
                             409,
-                            "Смена модели невозможна. Есть несовместимые сигналы или служебные параметры.",
+                            "Смена модели невозможна. Есть несовместимые сигналы.",
                         )
                     if existing["name"] != name:
                         connection.execute(

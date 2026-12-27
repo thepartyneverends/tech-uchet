@@ -8,7 +8,8 @@ models = json.loads(DATA_FILE.read_text(encoding="utf8"))
 power = {"БП120К-24": 24, "БП100К-12": 12}
 
 # Учебные пределы стенда. Для ПЛК и модулей принято питание 24 В.
-OVERHEAT = 80
+MIN_TEMPERATURE = 30
+MAX_TEMPERATURE = 80
 
 
 def voltage_limits(model):
@@ -22,11 +23,15 @@ def diagnose(device):
     device["temperature"] = float(device["temperature"])
     device["load_current"] = float(device["load_current"])
     low, high = voltage_limits(model)
-    device["limits"] = dict(low=low, high=high, overheat=OVERHEAT)
+    device["limits"] = dict(
+        low=low, high=high, min_temp=MIN_TEMPERATURE, max_temp=MAX_TEMPERATURE
+    )
     issues = []
     if not low <= device["voltage"] <= high:
         issues.append("Сбой питания")
-    if device["temperature"] >= OVERHEAT:
+    if device["temperature"] < MIN_TEMPERATURE:
+        issues.append("Низкая температура")
+    elif device["temperature"] > MAX_TEMPERATURE:
         issues.append("Перегрев")
     device["issues"] = issues
     # При сбое питания скрываем показания даже при одновременном перегреве.
@@ -59,12 +64,11 @@ def prepare(rows):
     by_id = {m["id"]: m for m in rows[2]}
     for m in rows[2]:
         diagnose(m)
-        m.update(signals={}, service=[], raw=m["fault"])
+        m.update(signals={}, raw=m["fault"])
     for h in rows[3]:
         h["health"] = channel_status(h)
         m = by_id[h["device"]]
         if not h["slot"]:
-            m["service"].append(h)
             continue
         m["signals"][h["slot"]] = h
         if h["broken"] and m["raw"] == "Норма":
@@ -92,7 +96,7 @@ def get_values():
         if device["name"] in power:
             for i, value in enumerate(telemetry(device)):
                 result[f"ps{device['id']}-{i}"] = value
-        for row in [*device["service"], *device["signals"].values()]:
+        for row in device["signals"].values():
             unavailable = device["raw"] == "Сбой питания" or row["broken"]
             result[str(row["id"])] = "—" if unavailable else row["val"]
     return result

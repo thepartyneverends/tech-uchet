@@ -58,7 +58,7 @@ class StandTest(unittest.TestCase):
         with database.connect() as db:
             name = db.execute("SELECT name FROM site WHERE id=1").fetchone()["name"]
             self.assertEqual(name, "Парк после правки")
-            self.assertEqual(db.execute("SELECT count(*) AS n FROM channel").fetchone()["n"], 19)
+            self.assertEqual(db.execute("SELECT count(*) AS n FROM channel").fetchone()["n"], 15)
 
     def test_channel(self):
         from app.core.channels import update_channel
@@ -157,7 +157,8 @@ class StandTest(unittest.TestCase):
         for role in ("master", "operator"):
             self.rejected(403, save, params, role)
         for voltage, temperature, expected in (
-            (24, 82, "Перегрев"), (24, 80, "Перегрев"),
+            (24, 82, "Перегрев"), (24, 80, "Норма"),
+            (24, 29.9, "Низкая температура"), (24, 30, "Норма"),
             (17, 82, "Сбой питания"), (17, 37, "Сбой питания"),
             (26.41, 37, "Сбой питания"), (26.4, 37, "Норма"),
             (21.6, 79.9, "Норма"), (24, 38, "Норма"),
@@ -169,3 +170,18 @@ class StandTest(unittest.TestCase):
             registry = next(x for x in self.loader.get_registry() if x["id"] == 13)
             self.assertEqual(registry["fault"], expected)
         self.assertEqual(get_values()["ps13-3"], "48.00 Вт")
+
+    def test_supply_model(self):
+        from app.core.equipment import edit_equipment
+        from app.models.equipment import EditForm
+
+        form = EditForm(table="device", op="rename", id=13, name="БП100К-12")
+        self.rejected(403, edit_equipment, form, "master")
+        edit_equipment(form, "admin")
+        card = self.loader.get_cabinet(device_id=13)
+        self.assertEqual(card["device"]["inventory"], "БП-001")
+        self.assertEqual(card["device"]["voltage"], 12)
+        self.assertEqual(card["device"]["limits"]["low"], 10.8)
+        self.assertIn("100 Вт", card["drawing"])
+        form.name = "БП120К-24"
+        edit_equipment(form, "admin")

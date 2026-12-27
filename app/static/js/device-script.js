@@ -70,8 +70,10 @@ function renderReadings(data, role) {
     const style = device.fault === 'Норма' ? 'ok' : device.fault === 'Предупреждение' ? 'warning' : 'bad';
     const status = device.issues.length ? device.issues.join(' · ') : device.fault;
     byId('status').replaceChildren(element('b', status, style));
-    const {low, high, overheat} = device.limits;
-    byId('limits').textContent = `Учебные пороги: питание ${low}–${high} В, перегрев от ${overheat} °C.`;
+    const {low, high, min_temp, max_temp} = device.limits;
+    byId('limits').textContent =
+        `Допустимое питание: ${low.toLocaleString('ru-RU')}–${high.toLocaleString('ru-RU')} В. ` +
+        `Допустимый диапазон температур: ${min_temp}–${max_temp} °C.`;
     const metrics = byId('metrics');
     metrics.replaceChildren();
     byId('channels').hidden = Boolean(data.power);
@@ -85,10 +87,6 @@ function renderReadings(data, role) {
     } else {
         metrics.append(element('span', 'Питание ' + device.voltage + ' В'),
             element('span', 'Температура ' + device.temperature + ' °C'));
-        for (const item of device.service) {
-            const value = device.raw === 'Сбой питания' ? '—' : item.val + ' ' + item.unit;
-            metrics.append(element('span', item.name + ' ' + value));
-        }
         showChannels(data, role);
     }
     byId('live').textContent = data.power ? 'Мощность равна произведению напряжения и тока.' : 'Границы диапазона канала входят в норму.';
@@ -99,6 +97,7 @@ function watchDevice(previous, role) {
     setTimeout(async () => {
         try {
             const data = await fetchAPI('/devices/' + pageId);
+            if (data.device.name !== previous.device.name) return location.reload();
             if (JSON.stringify(data.device) !== JSON.stringify(previous.device) || byId('live').classList.contains('bad')) {
                 renderReadings(data, role);
                 byId('live').classList.remove('bad');

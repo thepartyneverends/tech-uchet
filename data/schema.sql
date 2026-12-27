@@ -80,7 +80,6 @@ BEGIN
         broken = (health = 'Ошибка');
     UPDATE channel SET min_val = r.low, max_val = r.high
     FROM (VALUES
-        ('Цикл ПЛК', 1, 50),
         ('Уровень Р-01', 10, 90),
         ('Температура', 20, 65),
         ('Команда пуска', 0, 1),
