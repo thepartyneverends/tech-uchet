@@ -2,48 +2,21 @@
 {% set width=[200*devices|length,240]|max %}
 
 <div class="panel">
-<svg class="elec" viewBox="0 0 {{width}} 404" style="min-width:{{width*0.88}}px;max-width:{{width*1.14}}px" aria-label="Схема щита {{c.name}}">
+<svg class="elec" viewBox="0 0 {{width}} 360" style="min-width:{{width*0.88}}px;max-width:{{width*1.14}}px" aria-label="Схема щита {{c.name}}">
 <defs><pattern id="slots" width="32" height="14" patternUnits="userSpaceOnUse"><rect y="1" width="20" height="10" rx="5" fill="#fafafa" stroke="#979797"/></pattern></defs>
 <rect x="10" y="158" width="{{width-20}}" height="54" fill="#ddd" stroke="#777"/>
 <path d="M10 165H{{width-10}}M10 205H{{width-10}}" stroke="#888" stroke-width="2"/>
 <rect x="10" y="182" width="{{width-20}}" height="14" fill="url(#slots)"/>
-{% if chain %}<text x="12" y="16" font-size="12">Ввод Ethernet</text>{% endif %}
 {% if not devices %}<text x="120" y="115" text-anchor="middle">Щит пуст</text>{% endif %}
 {% for m in devices %}
 {% set i=loop.index0 %}{% set x=10+i*200 %}
-{% set left,right=links[m.id] %}
 <a href="/pages/device.html?id={{m.id}}" aria-label="{{m.name}} {{m.inventory}} · {{m.fault}}">
 <title>{{m.name}} · {{summary(m.name)}} · {{addr(m.id)}} · Открыть каналы</title>
-<g transform="translate({{x}} 50)">
-{{body(m.name,m.id,m.fault,left,right,m.signals)}}
+<g transform="translate({{x}} 18)">
+{{body(m.name,m.id,m.fault,m.signals)}}
 <text x="90" y="300" text-anchor="middle" font-size="14" font-weight="600">{{m.inventory}}</text>
 <text x="90" y="322" text-anchor="middle" font-size="13">{{'●' if m.fault=='Норма' else '⚠'}} {{m.fault}}</text>
 </g></a>
-{% if m.eth_order is none %}
-<text x="{{x+90}}" y="28" text-anchor="middle" fill="#6a6a6a">Без Ethernet</text>
-{% endif %}
 {% endfor %}
-<g fill="none" stroke="#303337" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
-{% for m in devices %}
-{% set x=10+200*loop.index0 %}
-{% set prev=loop.previtem %}
-{% if m.eth_order is not none and (loop.first or prev.name not in power) %}
-{% if loop.first %}
-{% set start='M0 29' %}
-{% elif prev.name=='ПЛК210' %}
-{% set start='M'~(x-83)~' 141H'~(x-32)~'Q'~(x-22)~' 141 '~(x-22)~' 131V39Q'~(x-22)~' 29 '~(x-12)~' 29' %}
-{% else %}
-{% set start='M'~(x-67)~' 45V39Q'~(x-67)~' 29 '~(x-57)~' 29' %}
-{% endif %}
-{% if m.name=='ПЛК210' %}
-{% set end='H'~(x-4)~'Q'~(x+2)~' 29 '~(x+2)~' 35V131Q'~(x+2)~' 141 '~(x+12)~' 141H'~(x+63) %}
-{% else %}
-{% set tx=x+(90 if m.name in power else 47) %}
-{% set end='H'~(tx-10)~'Q'~tx~' 29 '~tx~' 39V45' %}
-{% endif %}
-<path class="patch" d="{{start}}{{end}}"><title>{{'Ввод Ethernet' if loop.first else prev.inventory~' · порт 2'}} → {{m.inventory}} · порт 1</title></path>
-{% endif %}
-{% endfor %}
-</g>
 </svg></div>
-<div class="tagline"><small>Ethernet · 10.26.0.0/16 · последовательное подключение</small><small>Каналы　<span style="color:#009954">●</span> Норма　<span style="color:#df9b00">●</span> Предупреждение　<span style="color:#db3636">●</span> Ошибка　<span style="color:#a8afb4">●</span> Не подключен</small></div>
+<div class="tagline"><small>Каналы　<span style="color:#009954">●</span> Норма　<span style="color:#df9b00">●</span> Предупреждение　<span style="color:#db3636">●</span> Ошибка　<span style="color:#a8afb4">●</span> Не подключен</small></div>

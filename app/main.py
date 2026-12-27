@@ -14,7 +14,7 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import API_TITLE, API_DESCRIPTION, API_VERSION, API_V1_PREFIX, HOST, PORT, RELOAD
-from app.api.routers import auth, sites, cabinets, devices, signals, ethernet, events
+from app.api.routers import auth, sites, cabinets, devices, signals, events
 from app.config import LOCAL, SESSION_SECRET
 from app.core.database import initialize, connect
 
@@ -43,7 +43,6 @@ app.include_router(sites.router, prefix=API_V1_PREFIX)
 app.include_router(cabinets.router, prefix=API_V1_PREFIX)
 app.include_router(devices.router, prefix=API_V1_PREFIX)
 app.include_router(signals.router, prefix=API_V1_PREFIX)
-app.include_router(ethernet.router, prefix=API_V1_PREFIX)
 app.include_router(events.router, prefix=API_V1_PREFIX)
 
 # Статические файлы (CSS, JS, страницы)

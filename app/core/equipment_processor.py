@@ -70,33 +70,9 @@ def get_cabinet(cabinet_id=None, device_id=None):
     cabinet = find(cabinets, cabinet_id)
     site = find(sites, cabinet["site"])
     members = [d for d in devices if d["cabinet"] == cabinet_id]
-    chain = sorted(
-        [d for d in members if d["eth_order"] is not None], key=lambda d: d["eth_order"]
-    )
-    free = [d for d in members if d["eth_order"] is None]
-    links = {}
-
-    def online(node):
-        return node["fault"] not in ("Нет связи", "Сбой питания")
-
-    for i, node in enumerate(chain):
-        incoming = online(node) and (i == 0 or online(chain[i - 1]))
-        outgoing = online(node) and i + 1 < len(chain) and online(chain[i + 1])
-        links[node["id"]] = (incoming, outgoing)
-    for node in free:
-        links[node["id"]] = (False, False)
     if device_id is None:
-        drawing = templates.get_template("rail.html").render(
-            c=cabinet, devices=chain + free, chain=chain, links=links
-        )
-        return dict(
-            site=site,
-            cabinet=cabinet,
-            chain=chain,
-            free=free,
-            power=list(power),
-            drawing=drawing,
-        )
+        drawing = templates.get_template("rail.html").render(c=cabinet, devices=members)
+        return dict(site=site, cabinet=cabinet, devices=members, drawing=drawing)
     front = templates.get_template("front.html").module
     model = device["name"]
     return dict(
@@ -111,9 +87,8 @@ def get_cabinet(cabinet_id=None, device_id=None):
         power=power.get(model),
         slots=slots(model),
         readings=telemetry(device) if model in power else [],
-        position=chain.index(device) + 1 if device in chain else None,
         drawing=front.body(
-            model, device_id, device["fault"], *links[device_id], device["signals"]
+            model, device_id, device["fault"], device["signals"]
         ),
     )
 

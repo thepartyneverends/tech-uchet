@@ -64,10 +64,6 @@ def edit_equipment(form: EditForm, role: str):
                     ).fetchone()
                     if not existing:
                         raise HTTPException(404)
-                    if existing["eth_order"] is not None and existing["name"] != name:
-                        raise HTTPException(
-                            409, "Перед сменой модели отключите Ethernet."
-                        )
                     if any(
                         h["slot"] not in signals.slots(name)
                         for h in connection.execute(

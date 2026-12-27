@@ -51,7 +51,7 @@ def prepare(rows):
 
 def telemetry(d):
     nominal = power[d["name"]]
-    if d["eth_order"] is None or d["fault"] == "Нет связи":
+    if d["fault"] == "Нет связи":
         return ["—"] * 4
     voltage = "17.28 В" if nominal == 24 else "8.64 В"
     if d["fault"] != "Сбой питания":
@@ -66,14 +66,14 @@ def telemetry(d):
 def get_values():
     with db.connect() as c:
         rows = c.execute(
-            "SELECT channel.*, fault, eth_order FROM channel JOIN device ON device.id=channel.device"
+            "SELECT channel.*, fault FROM channel JOIN device ON device.id=channel.device"
         ).fetchall()
         supplies = c.execute(
             "SELECT * FROM device WHERE name IN ('БП120К-24','БП100К-12')"
         ).fetchall()
     result = {}
     for row in rows:
-        unavailable = row["eth_order"] is None or row["fault"] in ("Нет связи", "Сбой питания")
+        unavailable = row["fault"] in ("Нет связи", "Сбой питания")
         result[str(row["id"])] = "—" if unavailable or row["broken"] else row["val"]
     for device in supplies:
         for i, value in enumerate(telemetry(device)):

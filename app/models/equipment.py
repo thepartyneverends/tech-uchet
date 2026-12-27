@@ -27,10 +27,3 @@ class SignalForm(BaseModel):
     min_val: str = ""
     max_val: str = ""
     broken: bool = False
-
-
-class EthernetForm(BaseModel):
-    cabinet: int
-    id: int
-    op: Literal["connect", "disconnect"]
-    after: int | None = None

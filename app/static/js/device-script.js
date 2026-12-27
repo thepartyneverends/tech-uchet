@@ -42,12 +42,12 @@ function showChannels(data, role) {
         row.insertCell().append(lamp, slot);
         row.insertCell().textContent = signal?.name || 'Не подключен';
         const value = row.insertCell();
-        const unavailable = !data.position || fault || signal?.broken;
+        const unavailable = fault || signal?.broken;
         value.textContent = !signal || unavailable ? '—' : signal.val + ' ' + signal.unit;
         row.insertCell().textContent = signal ? signal.min_val + ' … ' + signal.max_val : '—';
         const state = row.insertCell();
         state.textContent = !signal ? '—' : signal.broken ? 'Обрыв датчика' :
-            fault ? device.raw : !data.position ? 'Нет связи' : signal.health;
+            fault ? device.raw : signal.health;
         if (signal && (fault || signal.broken)) state.className = 'bad';
         else if (signal?.health === 'Предупреждение') state.className = 'warning';
         if (role !== 'admin') continue;
@@ -65,7 +65,7 @@ function showChannels(data, role) {
 }
 
 function renderReadings(data, role) {
-    const {device, position} = data;
+    const {device} = data;
     byId('front').innerHTML = data.drawing;
     const style = device.fault === 'Норма' ? 'ok' : device.fault === 'Предупреждение' ? 'warning' : 'bad';
     byId('status').replaceChildren(element('b', device.fault, style));
@@ -80,7 +80,7 @@ function renderReadings(data, role) {
             metrics.append(item);
         });
     } else {
-        const missing = !position || device.raw === 'Нет связи';
+        const missing = device.raw === 'Нет связи';
         metrics.append(element('span', 'Питание ' + (missing ? '—' : device.raw === 'Сбой питания' ? '17 В' : '24 В')),
             element('span', 'Температура ' + (missing ? '—' : device.raw === 'Перегрев' ? '82 °C' : '37 °C')));
         for (const item of device.service) {
@@ -97,7 +97,6 @@ function watchDevice(previous, role) {
     setTimeout(async () => {
         try {
             const data = await fetchAPI('/devices/' + pageId);
-            if (data.position !== previous.position) return location.reload();
             if (JSON.stringify(data.device) !== JSON.stringify(previous.device) || byId('live').classList.contains('bad')) {
                 renderReadings(data, role);
                 byId('live').classList.remove('bad');
@@ -116,8 +115,7 @@ initPage(async role => {
     const {
         device,
         cabinet,
-        site,
-        position
+        site
     } = data;
     setPath(site, cabinet);
     document.querySelector('h1').textContent = device.name + ' · ' + device.inventory;
@@ -126,9 +124,7 @@ initPage(async role => {
     const source = link('ОВЕН ' + device.name + ' ↗', data.source);
     source.target = '_blank';
     source.rel = 'noopener';
-    info.append(element('b', data.label + ' · ' + data.group), element('p', data.summary), element('p', 'IP ' + data.ip + ' / 16'),
-        element('p', position ? 'Ethernet · позиция ' + position : 'Ethernet не подключён. Показания недоступны.'));
-    if (role !== 'operator') info.append(link('Настроить в щите', pageUrl('cabinet', cabinet.id) + '#lan'), element('br'));
+    info.append(element('b', data.label + ' · ' + data.group), element('p', data.summary), element('p', 'IP ' + data.ip + ' / 16'));
     info.append(source);
     renderReadings(data, role);
     if (role !== 'admin') watchDevice(data, role);

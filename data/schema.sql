@@ -15,9 +15,7 @@ CREATE TABLE IF NOT EXISTS device (
     cabinet integer NOT NULL REFERENCES cabinet,
     name text NOT NULL,
     inventory text UNIQUE NOT NULL,
-    fault text NOT NULL DEFAULT 'Норма',
-    eth_order integer CHECK (eth_order > 0),
-    UNIQUE (cabinet, eth_order) DEFERRABLE INITIALLY DEFERRED
+    fault text NOT NULL DEFAULT 'Норма'
 );
 
 CREATE TABLE IF NOT EXISTS channel (

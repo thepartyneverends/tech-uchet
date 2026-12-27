@@ -8,8 +8,12 @@ class DataLoader:
         with connect() as db:
             db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             rows = [
-                db.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
-                for table in ("site", "cabinet", "device", "channel")
+                db.execute(f"SELECT {columns} FROM {table} ORDER BY id").fetchall()
+                for table, columns in (
+                    ("site", "*"), ("cabinet", "*"),
+                    ("device", "id, cabinet, name, inventory, fault"),
+                    ("channel", "*"),
+                )
             ]
         prepare(rows)
         return rows[:3]

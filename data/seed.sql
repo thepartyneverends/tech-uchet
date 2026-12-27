@@ -12,19 +12,19 @@ BEGIN
     SELECT id, 'ШУ-0' || row_number() OVER (ORDER BY id)
     FROM site ORDER BY id;
 
-    INSERT INTO device (cabinet, name, inventory, eth_order, fault)
-    SELECT c.id, d.model, 'АУ-' || (100 + 4 * (c.num - 1) + d.offset_id), d.position,
-           CASE WHEN c.num = 4 AND d.position = 2 THEN 'Перегрев' ELSE 'Норма' END
+    INSERT INTO device (cabinet, name, inventory, fault)
+    SELECT c.id, d.model, 'АУ-' || (100 + 4 * (c.num - 1) + d.offset_id),
+           CASE WHEN c.num = 4 AND d.model = 'МВ210-101' THEN 'Перегрев' ELSE 'Норма' END
     FROM (SELECT id, row_number() OVER (ORDER BY id) AS num FROM cabinet) c
     CROSS JOIN (VALUES
-        ('ПЛК210', 0, 1),
-        ('МВ210-101', 1, 2),
-        ('МУ210-402', 3, 3)
-    ) AS d(model, offset_id, position)
-    ORDER BY c.id, d.position;
+        ('ПЛК210', 0),
+        ('МВ210-101', 1),
+        ('МУ210-402', 3)
+    ) AS d(model, offset_id)
+    ORDER BY c.id, d.offset_id;
 
-    INSERT INTO device (cabinet, name, inventory, eth_order)
-    SELECT id, 'БП120К-24', 'БП-' || lpad(id::text, 3, '0'), 4
+    INSERT INTO device (cabinet, name, inventory)
+    SELECT id, 'БП120К-24', 'БП-' || lpad(id::text, 3, '0')
     FROM cabinet ORDER BY id;
 
     INSERT INTO channel (device, name, unit, val, slot, min_val, max_val)
@@ -53,5 +53,5 @@ BEGIN
     JOIN device d ON d.inventory = s.inventory
     ORDER BY d.id, s.slot;
 
-    INSERT INTO versioning (tag) VALUES ('fixed-io-v1'), ('manual-lan-v1'), ('demo-v1');
+    INSERT INTO versioning (tag) VALUES ('fixed-io-v1'), ('demo-v1');
 END $$;

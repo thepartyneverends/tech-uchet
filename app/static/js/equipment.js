@@ -79,7 +79,7 @@ function addForm(table, parent = {}, models = []) {
     const form = section('+ Добавить ' + names[table]);
     if (table === 'device') {
         modelPicker(form, models);
-        form.append(field('inventory', 'Инвентарный номер'), element('small', 'После регистрации подключите Ethernet отдельно.'));
+        form.append(field('inventory', 'Инвентарный номер'));
     } else form.append(field('name', 'Название'));
     form.append(element('button', 'Добавить'));
     form.onsubmit = e => {

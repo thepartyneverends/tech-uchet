@@ -107,10 +107,11 @@ class StandTest(unittest.TestCase):
             form.slot, self.loader.get_cabinet(device_id=2)["device"]["signals"]
         )
 
-    def test_network(self):
+    def test_new_device(self):
         from app.core.equipment import edit_equipment
-        from app.core.ethernet import update_connection
-        from app.models.equipment import EditForm, EthernetForm
+        from app.core.channels import update_channel
+        from app.core.signals import get_values
+        from app.models.equipment import EditForm, SignalForm
 
         form = EditForm(
             op="add", table="device", name="МВ210-101", inventory="test", cabinet=1
@@ -118,17 +119,18 @@ class StandTest(unittest.TestCase):
         self.rejected(403, edit_equipment, form, "operator")
         edit_equipment(form, "master")
         cabinet = self.loader.get_cabinet(cabinet_id=1)
-        form.id = next(x["id"] for x in cabinet["free"] if x["inventory"] == "test")
-        link = EthernetForm(
-            cabinet=1, id=form.id, op="connect", after=cabinet["chain"][-1]["id"]
-        )
-        self.rejected(409, update_connection, link, "master")
-        link.after = 2
-        update_connection(link, "master")
-        ids = [x["id"] for x in self.loader.get_cabinet(cabinet_id=1)["chain"]]
-        self.assertEqual(ids[ids.index(2) + 1], form.id)
-        link.op = "disconnect"
-        self.rejected(403, update_connection, link, "master")
-        update_connection(link, "admin")
+        form.id = next(x["id"] for x in cabinet["devices"] if x["inventory"] == "test")
+        self.assertNotIn("Ethernet", cabinet["drawing"])
+        self.assertNotIn("ETH", cabinet["drawing"])
+        signal = SignalForm(op="save", device=form.id, slot="AI 01", name="Уровень",
+                            unit="%", val="55", min_val="10", max_val="90")
+        update_channel(signal, "admin")
+        device = self.loader.get_cabinet(device_id=form.id)["device"]
+        self.assertNotIn("eth_order", device)
+        key = str(device["signals"]["AI 01"]["id"])
+        self.assertEqual(get_values()[key], 55)
+        form.op, form.fault = "fault", "Нет связи"
+        edit_equipment(form, "admin")
+        self.assertEqual(get_values()[key], "—")
         form.op = "delete"
         edit_equipment(form, "admin")

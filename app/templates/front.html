@@ -6,16 +6,18 @@
 {% macro label(name) %}{{name}}{% if name=='ПЛК210' %}-11{% elif name=='ПЛК200' %}-01{% endif %}{% endmacro %}
 {% macro summary(name) %}{% if name in power %}1 выход · {{power[name]}} В{% endif %}{% for kind,n in catalog.get(name,{}).get("io",[]) %}{{n}} {{kind}}{{' · ' if not loop.last}}{% endfor %}{% endmacro %}
 
-{% macro port(x,y,i,linked,seq) %}
+{# Разъёмы на корпусе показаны как часть рисунка прибора. #}
+{% macro port(x, y) %}
 <g transform="translate({{x}} {{y}})">
-<title>Ethernet {{i}} · {{'Обмен' if linked else 'Нет обмена'}}</title>
-<rect x="-15" y="-10" width="30" height="21" rx="2" fill="#222" stroke="#111"/>
-<path d="M-11 -7H11V5H5V8H-5V5H-11Z" fill="{{'#ddd' if linked else '#555'}}" stroke="#aaa"/>
-{% for n in range(8) %}<path d="M{{ -9+2.55*n }} -6v5" stroke="{{'#333' if linked else '#fff'}}"/>{% endfor %}
-<circle cx="11" cy="8" r="2" fill="{{'#21db77' if linked else '#555'}}"/>
+    <rect x="-15" y="-10" width="30" height="21" rx="2" fill="#222" stroke="#111"/>
+    <path d="M-11 -7H11V5H5V8H-5V5H-11Z" fill="#555" stroke="#aaa"/>
+    {% for n in range(8) %}
+    <path d="M{{ -9+2.55*n }} -6v5" stroke="#eee"/>
+    {% endfor %}
 </g>
 {% endmacro %}
-{% macro body(name,id=0,fault='Норма',left=false,right=false,signals={}) %}
+
+{% macro body(name,id=0,fault='Норма',signals={}) %}
 {% set plc=name=='ПЛК210' %}{% set on=fault not in ['Сбой питания','Нет связи'] %}
 <g class="elec">
 <rect x="13" y="13" width="158" height="264" rx="4" fill="#0002"/>
@@ -23,23 +25,23 @@
 <path d="M11 45H169M11 73H169M11 235H169" stroke="#888"/>
 <text x="19" y="34" class="brand">ОВЕН</text>
 <text x="161" y="34" text-anchor="end" font-weight="600">{{label(name)}}</text>
-<g transform="translate(24 59)">
-<title>Работа · ошибка · Ethernet</title>
-<circle r="4.5" fill="{{'#009954' if on else '#ccc'}}"/>
+<g transform="translate(42 59)">
+<title>Работа · диагностика</title>
+<circle r="4.5" fill="{{'#009954' if id and on else '#ccc'}}"/>
 <path d="M17 -8L25 0L17 8L9 0Z M17 -4V4" stroke="#222" fill="none" stroke-width="1.6"/>
-<circle cx="48" r="4.5" fill="{{'#ccc' if fault=='Норма' else '#e4a300' if fault=='Предупреждение' else '#dc3131'}}"/>
-<g transform="translate(65 0)" stroke="#222" fill="none" stroke-linecap="round">
+<circle cx="76" r="4.5" fill="{{'#ccc' if fault=='Норма' else '#e4a300' if fault=='Предупреждение' else '#dc3131'}}"/>
+<g transform="translate(93 0)" stroke="#222" fill="none" stroke-linecap="round">
 <path d="M-6 7L4 -3M-7 -7L6 6" stroke-width="2.3"/>
 <path d="M3 -7A4 4 0 1 0 7 -3L4 -3L3 -4Z" fill="#222"/><path d="M1 2L6 7" stroke-width="4"/></g>
-<circle cx="97" r="4.5" fill="{{'#009954' if left or right else '#ccc'}}"/><text x="105" y="4" font-size="11">ETH</text></g>
+</g>
 {% if plc %}
 {% for i in range(4) %}{% set x=63+54*(i%2) %}{% set y=91+35*(i//2) %}
-{{port(x,y,i+1,(left if i==0 else right if i==1 else false),id+i)}}
+{{port(x,y)}}
 <text x="{{x+(22 if i%2==0 else -22)}}" y="{{y+4}}" class="num">{{i+1}}</text>
 {% endfor %}
- {% elif name in power %}{{port(90,4,1,left,id)}}<text x="113" y="7" class="num">1</text>
+ {% elif name in power %}{{port(90,4)}}<text x="113" y="7" class="num">1</text>
 {% else %}
-{{port(47,4,1,left,id)}}{{port(133,4,2,right,id+1)}}
+{{port(47,4)}}{{port(133,4)}}
 <text x="71" y="7" class="num">1</text><text x="109" y="7" class="num">2</text>
 {% endif %}
 {% set groups=catalog.get(name,{}).get("io",[]) %}
