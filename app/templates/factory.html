@@ -1,0 +1,87 @@
+{% set ext=S|rejectattr('id','in',[1,2,3,4])|list %}
+{% set height=468+((ext|length+2)//3)*178 %}
+<div class="yard">
+<svg viewBox="0 0 1100 {{height}}" aria-label="Генеральный план предприятия. Выберите объект для просмотра щитов">
+
+<rect width="1100" height="{{height}}" fill="#f7fafb"/>
+
+{% set media=[('steam','#cf741d','Пар'),('feed','#2084bd','Охлаждённая вода'),('return','#bc3d58','Горячая вода'),('resin','#303840','Смола')] %}
+<defs>
+{% for k,color,title in media %}
+<marker id="tip-{{k}}" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto-start-reverse"><path d="M0 1L15 8L0 15Z" fill="{{color}}"/></marker>
+{% endfor %}
+</defs>
+{% set routes=[
+ ('steam','M760 310V213H266V177','Пар на пропарку резервуаров'),
+ ('steam','M760 213V177','Пар на пропарку насосов'),
+ ('feed','M268 357H312','Охлаждённая вода от градирен к подающим насосам'),
+ ('feed','M456 356H660','Вода от подающих насосов в котельную'),
+ ('return','M684 310V245H130V308','Горячая вода из котельной на градирни'),
+ ('resin','M497 127H444','Смола между насосной и резервуарным парком'),
+ ('resin','M1013 127H823','Слив и налив смолы через насосную')] %}
+<g fill="none" stroke-width="4" stroke-linejoin="round">
+{% for k,line,title in routes %}
+<path stroke="{{dict(steam='#cf741d',feed='#2084bd',return='#bc3d58',resin='#303840')[k]}}" d="{{line}}" marker-end="url(#tip-{{k}})" {% if k=="resin" %}marker-start="url(#tip-resin)"{% endif %}><title>{{title}}</title></path>
+{% endfor %}
+<circle cx="760" cy="213" r="5" fill="#cf741d"/>
+</g>
+<g aria-label="Железнодорожные цистерны">
+<title>Слив смолы из цистерн в резервуары и обратный налив через насосную</title>
+<text x="919" y="51" class="label" text-anchor="middle">Цистерны</text>
+<path d="M1036 0V467" stroke="#b3bfca" stroke-width="46" stroke-dasharray="4 10"/>
+<path d="M1023 0V467M1049 0V467" stroke="#677481" stroke-width="3"/>
+<path d="M1036 83V263" stroke="#38434b" stroke-width="7"/>
+{% for y in [127,219] %}
+<g transform="translate(1036 {{y}}) rotate(90)">
+<rect x="-34" y="-19" width="68" height="38" rx="3" fill="#394959"/>
+<rect x="-41" y="-16" width="82" height="32" rx="14" fill="#d0dbe0" stroke="#526571" stroke-width="2"/>
+<path d="M-22 -15V15M22 -15V15" stroke="#778891" stroke-width="3"/>
+<circle r="8" fill="#f3f6f7" stroke="#59727e" stroke-width="2"/>
+</g>{% endfor %}
+<text x="919" y="158" text-anchor="middle" fill="#526675">Слив и налив</text>
+</g>
+{% for x in S %}
+{% set ids=C|selectattr('site','eq',x.id)|map(attribute='id')|list %}
+{% set dev=D|selectattr('cabinet','in',ids)|list %}
+{% set n=dev|rejectattr('fault','eq','Норма')|list|length %}
+{% set j=ext.index(x) if x.id>4 else 0 %}
+
+{% set pos={1:(266,45),2:(660,45),3:(266,282),4:(822,282)}.get(x.id,(210+340*(j%3),488+178*(j//3))) %}
+<a href="/pages/site.html?id={{x.id}}" transform="translate({{pos[0]}} {{pos[1]}})" aria-label="{{x.name}}, отклонений {{n}}">
+<title>{{x.name}} · Щитов {{ids|length}} · Устройств {{dev|length}} · Отклонений {{n}}</title>
+
+<rect x="{{-198 if x.id<=4 else -155}}" y="-20" width="{{396 if x.id<=4 else 310}}" height="158" fill="transparent"/>
+{% if x.id==1 %}
+<path d="M-80 82H-48 M48 82H80" stroke="#303840" stroke-width="5" fill="none"><title>Общий трубопровод смолы между резервуарами</title></path>
+{% for k in [-128,0,128] %}
+ <circle class="shape" cx="{{k}}" cy="82" r="48"/>
+ <circle cx="{{k}}" cy="82" r="37" fill="none" stroke="#9aafb9"/>
+ <circle cx="{{k}}" cy="82" r="5" fill="#708895"/>
+{% endfor %}
+{% elif x.id==2 %}
+<rect class="shape" x="-161" y="34" width="322" height="96" rx="6"/>
+{% for k in [-111,-37,37,111] %}
+ <circle cx="{{k}}" cy="82" r="23" fill="white" stroke="#568ca8" stroke-width="2"/>
+ <path transform="translate({{k}} 82)" d="M-11 8L0 -12L11 8Z" fill="#568ca8"/>
+{% endfor %}
+{% elif x.id==3 %}
+<rect class="shape" x="-190" y="28" width="192" height="95" rx="5"/>
+{% for k in [-140,-48] %}
+ <g transform="translate({{k}} 75)"><circle r="35" fill="#fff" stroke="#6b92a6" stroke-width="2"/>
+ {% for u in range(4) %}<path transform="rotate({{u*90}})" d="M0 0Q-16 -23 2 -28L8 -24Z" fill="#79a1b4"/>{% endfor %}
+ <circle r="5" fill="#486e81"/></g>
+{% endfor %}
+<rect class="shape" x="48" y="28" width="142" height="95" rx="5"/>
+{% for k in [89,149] %}<circle cx="{{k}}" cy="75" r="21" fill="white" stroke="#568ca8" stroke-width="2"/><path transform="translate({{k}} 75)" d="M-10 8L0 -11L10 8Z" fill="#568ca8"/>{% endfor %}
+<g font-size="14" text-anchor="middle"><text x="-94" y="145">Градирни</text><text x="119" y="145">Подающие насосы</text></g>
+{% elif x.id==4 %}
+<rect class="shape" x="-160" y="28" width="320" height="110" rx="6"/>
+{% for k in [-123,-66,-9] %}<rect x="{{k}}" y="51" width="36" height="64" rx="8" fill="#fff" stroke="#899da6" stroke-width="2"/>{% endfor %}
+<circle cx="92" cy="83" r="32" fill="#fff" stroke="#ca8050" stroke-width="4"/><circle cx="92" cy="83" r="19" fill="#738792"/>
+{% else %}<rect class="shape" x="-145" y="28" width="290" height="105" rx="5"/><path d="M-145 80H145" stroke="#9bafb9"/>{% endif %}
+<g text-anchor="middle"><text class="label" y="6">{{x.name|truncate(20,true,'…')}}</text></g>
+<circle cx="{{-((x.name|length,20)|min * 5 + 21)}}" cy="0" r="6" fill="{{'#ba342a' if n else '#16825c' if dev else '#8899a5'}}"/>
+{% if n %}<circle cx="132" cy="0" r="11" fill="#b5352c"/><text x="132" y="5" fill="white" text-anchor="middle">{{n}}</text>{% endif %}
+</a>{% endfor %}
+</svg>
+<div class="key">{% for k,color,title in media %}<span><i style="color:{{color}}"></i>{{title}}</span>{% endfor %}<span class="ok">● Норма</span><span class="bad">● Отклонения</span><small>Нажмите на объект, чтобы открыть щиты</small></div></div>

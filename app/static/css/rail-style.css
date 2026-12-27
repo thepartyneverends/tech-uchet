@@ -1,0 +1,29 @@
+.panel {
+    overflow: auto;
+    background: #f1f2f3;
+    border: 1px solid #bec5ca
+}
+
+.panel svg {
+    display: block;
+    width: 100%;
+    margin: auto
+}
+
+.panel a:hover .case,
+.panel a:focus-visible .case {
+    stroke-width: 3;
+    fill: #f4f4f4
+}
+
+.panel a {
+    cursor: pointer
+}
+
+.tagline {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin: 10px 0;
+    gap: 8px
+}

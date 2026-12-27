@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в систему — Учёт АСУ ТП</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script defer src="/static/js/main.js"></script>
+    <script defer src="/static/js/login-script.js"></script>
+</head>
+<body>
+    <div class="container login">
+        <div class="breadcrumbs" id="path" hidden></div>
+        <h1>Вход в систему</h1>
+        <p class="muted">Учебный стенд АСУ ТП</p>
+        <form id="login">
+            <label>Роль
+                <select name="login">
+                    <option value="admin">Администратор</option>
+                    <option value="master">Мастер</option>
+                    <option value="operator">Оператор</option>
+                </select>
+            </label>
+            <label>Пароль
+                <input type="password" name="password" required autocomplete="current-password">
+            </label>
+            <button>Войти</button>
+        </form>
+        <p id="error" class="bad" role="alert"></p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Электрощиты — Учёт АСУ ТП</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script defer src="/static/js/main.js"></script>
+    <script defer src="/static/js/equipment.js"></script>
+    <script defer src="/static/js/site-script.js"></script>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="nav-item">ПЛАН ПРЕДПРИЯТИЯ</a>
+            <a href="/pages/registry.html" class="nav-item">РЕЕСТР УСТРОЙСТВ</a>
+            <a href="/pages/events.html" class="nav-item">ЖУРНАЛ</a>
+            <button id="logout">Выйти</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="breadcrumbs" id="path" hidden></div>
+        <h1>Электрощиты</h1>
+        <div id="cabinets"></div>
+        <div id="controls"></div>
+        <p id="error" class="bad" role="alert"></p>
+    </div>
+</body>
+</html>

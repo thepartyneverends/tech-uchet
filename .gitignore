@@ -1,0 +1,13 @@
+.env
+.venv/
+.idea/
+__pycache__/
+*.log
+*.pyc
+
+wheels/
+.env.*
+*.key
+*.dump
+*.sqlite*
+.ruff_cache/

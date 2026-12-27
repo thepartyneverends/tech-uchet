@@ -1,0 +1,116 @@
+"""Проверки на собственной временной схеме PostgreSQL."""
+
+import os
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from uuid import uuid4
+
+from fastapi import HTTPException
+from psycopg.conninfo import make_conninfo
+
+
+class StandTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        env = patch.dict(os.environ, TECH_LOCAL="1")
+        env.start()
+        cls.addClassCleanup(env.stop)
+        if not os.getenv("DATABASE_URL") and os.name == "nt":
+            key = Path(os.environ["LOCALAPPDATA"]) / "TechUchetKM/data.key"
+            os.environ["DATABASE_URL"] = make_conninfo(
+                host="127.0.0.1",
+                port=55450,
+                user="postgres",
+                dbname="postgres",
+                password=key.read_text().strip(),
+            )
+        from app.core import database, equipment_processor
+
+        cls.loader = equipment_processor
+        schema = "test_" + uuid4().hex
+        with database.connect() as connection:
+            connection.execute(f"CREATE SCHEMA {schema}")
+
+        def cleanup():
+            with database.connect() as connection:
+                connection.execute(f"DROP SCHEMA {schema} CASCADE")
+
+        cls.addClassCleanup(cleanup)
+        os.environ["PGOPTIONS"] = "-c search_path=" + schema
+        with database.connect() as connection:
+            if (
+                connection.execute("SELECT current_schema() AS name").fetchone()["name"]
+                != schema
+            ):
+                raise RuntimeError("Не удалось изолировать тестовую схему")
+        database.initialize()
+        database.initialize()
+
+    def rejected(self, status, action, form, role):
+        with self.assertRaises(HTTPException) as error:
+            action(form, role)
+        self.assertEqual(error.exception.status_code, status)
+
+    def test_plan(self):
+        plan = self.loader.get_plan()
+        self.assertEqual((plan["sites"], plan["cabinets"], plan["devices"]), (4, 4, 16))
+        card = self.loader.get_cabinet(device_id=2)
+        self.assertEqual(card["device"]["inventory"], "АУ-101")
+        self.assertEqual(len(card["slots"]), 8)
+        self.assertEqual(len(card["device"]["signals"]), 2)
+
+    def test_channel(self):
+        from app.core.channels import update_channel
+        from app.models.equipment import SignalForm
+
+        form = SignalForm(
+            op="save",
+            device=2,
+            slot="AI 08",
+            name="Проверка",
+            val="2",
+            unit="А",
+            health="Ошибка",
+        )
+        self.rejected(403, update_channel, form, "operator")
+        self.rejected(
+            400, update_channel, form.model_copy(update={"slot": "AI 09"}), "admin"
+        )
+        update_channel(form, "master")
+        card = self.loader.get_cabinet(device_id=2)
+        channel = card["device"]["signals"][form.slot]
+        self.assertEqual(channel["health"], "Ошибка")
+        form.previous = str(channel["id"])
+        form.op = "remove"
+        self.rejected(403, update_channel, form, "master")
+        update_channel(form, "admin")
+        self.assertNotIn(
+            form.slot, self.loader.get_cabinet(device_id=2)["device"]["signals"]
+        )
+
+    def test_network(self):
+        from app.core.equipment import edit_equipment
+        from app.core.ethernet import update_connection
+        from app.models.equipment import EditForm, EthernetForm
+
+        form = EditForm(
+            op="add", table="device", name="МВ210-101", inventory="test", cabinet=1
+        )
+        self.rejected(403, edit_equipment, form, "operator")
+        edit_equipment(form, "master")
+        cabinet = self.loader.get_cabinet(cabinet_id=1)
+        form.id = next(x["id"] for x in cabinet["free"] if x["inventory"] == "test")
+        link = EthernetForm(
+            cabinet=1, id=form.id, op="connect", after=cabinet["chain"][-1]["id"]
+        )
+        self.rejected(409, update_connection, link, "master")
+        link.after = 2
+        update_connection(link, "master")
+        ids = [x["id"] for x in self.loader.get_cabinet(cabinet_id=1)["chain"]]
+        self.assertEqual(ids[ids.index(2) + 1], form.id)
+        link.op = "disconnect"
+        self.rejected(403, update_connection, link, "master")
+        update_connection(link, "admin")
+        form.op = "delete"
+        edit_equipment(form, "admin")

@@ -1,0 +1,59 @@
+.yard {
+    background: #fff;
+    border: 1px solid #becdd3;
+    overflow: auto
+}
+
+.yard svg {
+    width: 100%;
+    height: auto;
+    min-width: 800px;
+    font: 15px "Segoe UI", sans-serif;
+    fill: #253e4a
+}
+
+.yard a {
+    cursor: pointer;
+    outline: none
+}
+
+.yard .shape {
+    stroke: #708895;
+    stroke-width: 2;
+    fill: #e2ebef
+}
+
+.yard a:is(:hover, :focus-visible) .shape {
+    stroke: #106ca9;
+    stroke-width: 3;
+    fill: #cfe7f7
+}
+
+.yard a:is(:hover, :focus-visible) .label {
+    fill: #106ca9
+}
+
+.yard .label {
+    font-size: 18px;
+    font-weight: 600
+}
+
+.yard .key {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    font-size: 14px
+}
+
+.key i {
+    display: inline-block;
+    width: 25px;
+    border-top: 5px solid;
+    margin: 0 6px 3px 0
+}
+
+.key small {
+    margin-left: auto
+}

@@ -1,0 +1,234 @@
+{
+  "ПЛК200": {
+    "group": "Контроллеры",
+    "photo": "/static/owen/plk200.png",
+    "source": "https://owen.ru/product/plk200",
+    "io": [
+      [
+        "DI",
+        8
+      ],
+      [
+        "DO",
+        14
+      ]
+    ]
+  },
+  "ПЛК210": {
+    "group": "Контроллеры",
+    "photo": "/static/owen/plk210.png",
+    "source": "https://owen.ru/product/plk210",
+    "io": [
+      [
+        "DI",
+        12
+      ],
+      [
+        "DO",
+        18
+      ]
+    ]
+  },
+  "МВ210-101": {
+    "group": "Аналоговый ввод",
+    "photo": "/static/owen/mv210-101.png",
+    "source": "https://owen.ru/product/moduli_analogovogo_vvoda_s_universal_nimi_vhodami_ethernet_mv210",
+    "io": [
+      [
+        "AI",
+        8
+      ]
+    ]
+  },
+  "МВ210-202": {
+    "group": "Дискретный ввод",
+    "photo": "/static/owen/mv210-202.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_ethernet",
+    "io": [
+      [
+        "DI",
+        20
+      ]
+    ]
+  },
+  "МВ210-204": {
+    "group": "Дискретный ввод",
+    "photo": "/static/owen/mv210-204.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_ethernet",
+    "io": [
+      [
+        "DI",
+        20
+      ]
+    ]
+  },
+  "МВ210-212": {
+    "group": "Дискретный ввод",
+    "photo": "/static/owen/mv210-212.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_ethernet",
+    "io": [
+      [
+        "DI",
+        32
+      ]
+    ]
+  },
+  "МВ210-214": {
+    "group": "Дискретный ввод",
+    "photo": "/static/owen/mv210-214.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_ethernet",
+    "io": [
+      [
+        "DI",
+        32
+      ]
+    ]
+  },
+  "МВ210-221": {
+    "group": "Дискретный ввод",
+    "photo": "/static/owen/mv210-221.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_ethernet",
+    "io": [
+      [
+        "DI",
+        15
+      ]
+    ]
+  },
+  "МУ210-401": {
+    "group": "Дискретный вывод",
+    "photo": "/static/owen/mu210-401.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vivoda_ethernet",
+    "io": [
+      [
+        "DO",
+        8
+      ]
+    ]
+  },
+  "МУ210-402": {
+    "group": "Дискретный вывод",
+    "photo": "/static/owen/mu210-402.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vivoda_ethernet",
+    "io": [
+      [
+        "DO",
+        16
+      ]
+    ]
+  },
+  "МУ210-403": {
+    "group": "Дискретный вывод",
+    "photo": "/static/owen/mu210-403.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vivoda_ethernet",
+    "io": [
+      [
+        "DO",
+        24
+      ]
+    ]
+  },
+  "МУ210-412": {
+    "group": "Дискретный вывод",
+    "photo": "/static/owen/mu210-412.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vivoda_ethernet",
+    "io": [
+      [
+        "DO",
+        24
+      ]
+    ]
+  },
+  "МУ210-502": {
+    "group": "Аналоговый вывод",
+    "photo": "/static/owen/mu210-502.png",
+    "source": "https://owen.ru/product/moduli_analogovogo_vivoda_ethernet_mu210",
+    "io": [
+      [
+        "AO",
+        6
+      ]
+    ]
+  },
+  "МК210-301": {
+    "group": "Дискретный ввод и вывод",
+    "photo": "/static/owen/mk210-301.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_vivoda_ethernet",
+    "io": [
+      [
+        "DI",
+        6
+      ],
+      [
+        "DO",
+        8
+      ]
+    ]
+  },
+  "МК210-302": {
+    "group": "Дискретный ввод и вывод",
+    "photo": "/static/owen/mk210-302.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_vivoda_ethernet",
+    "io": [
+      [
+        "DI",
+        12
+      ],
+      [
+        "DO",
+        4
+      ]
+    ]
+  },
+  "МК210-311": {
+    "group": "Дискретный ввод и вывод",
+    "photo": "/static/owen/mk210-311.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_vivoda_ethernet",
+    "io": [
+      [
+        "DI",
+        6
+      ],
+      [
+        "DO",
+        8
+      ]
+    ]
+  },
+  "МК210-312": {
+    "group": "Дискретный ввод и вывод",
+    "photo": "/static/owen/mk210-312.png",
+    "source": "https://owen.ru/product/moduli_diskretnogo_vvoda_vivoda_ethernet",
+    "io": [
+      [
+        "DI",
+        12
+      ],
+      [
+        "DO",
+        4
+      ]
+    ]
+  },
+  "МУ210-501": {
+    "group": "Архив · аналоговый вывод",
+    "photo": "/static/owen/mu210-501.png",
+    "source": "https://owen.ru/product/mu210_501_old",
+    "io": [
+      [
+        "AO",
+        8
+      ]
+    ]
+  },
+  "БП120К-24": {
+    "group": "Блоки питания с Ethernet",
+    "source": "https://owen.ru/product/bp100k",
+    "io": []
+  },
+  "БП100К-12": {
+    "group": "Блоки питания с Ethernet",
+    "source": "https://owen.ru/product/bp100k",
+    "io": []
+  }
+}

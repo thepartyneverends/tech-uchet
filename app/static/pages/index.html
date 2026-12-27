@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>План предприятия — Учёт АСУ ТП</title>
+    <link rel="stylesheet" href="/static/css/dashboard-style.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/factory-style.css">
+    <script defer src="/static/js/main.js"></script>
+    <script defer src="/static/js/equipment.js"></script>
+    <script defer src="/static/js/index-script.js"></script>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="nav-item">ПЛАН ПРЕДПРИЯТИЯ</a>
+            <a href="/pages/registry.html" class="nav-item">РЕЕСТР УСТРОЙСТВ</a>
+            <a href="/pages/events.html" class="nav-item">ЖУРНАЛ</a>
+            <button id="logout">Выйти</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="breadcrumbs" id="path" hidden></div>
+        <h1>План предприятия</h1>
+        <p class="subtitle">Учебная имитация данных. Выберите участок, чтобы открыть его электрощиты.</p>
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <div class="card-title">Объекты</div>
+                <div class="metric-value" id="sites">—</div>
+            </div>
+            <div class="dashboard-card">
+                <div class="card-title">Электрощиты</div>
+                <div class="metric-value" id="cabinets">—</div>
+            </div>
+            <div class="dashboard-card">
+                <div class="card-title">Устройства</div>
+                <div class="metric-value" id="devices">—</div>
+            </div>
+            <div class="dashboard-card">
+                <div class="card-title">Отклонения</div>
+                <div class="metric-value" id="faults">—</div>
+            </div>
+        </div>
+        <div id="factory"></div>
+        <div id="controls"></div>
+        <p id="error" class="bad" role="alert"></p>
+    </div>
+</body>
+</html>

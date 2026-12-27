@@ -1,0 +1,32 @@
+.elec {
+    font: 12px 'Segoe UI', sans-serif;
+    fill: #181a1b;
+    stroke: none
+}
+
+.elec .case {
+    fill: #fff;
+    stroke: #202326;
+    stroke-width: 1.6
+}
+
+.elec .num {
+    font: 11px Consolas, monospace;
+    text-anchor: middle
+}
+
+.elec .brand {
+    font-weight: bold;
+    font-style: italic;
+    letter-spacing: 1px
+}
+
+.devpreview svg {
+    width: 98px;
+    height: auto;
+    display: block
+}
+
+.devpreview[hidden] {
+    display: none
+}
