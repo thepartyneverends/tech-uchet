@@ -24,7 +24,9 @@ class SignalForm(BaseModel):
     name: str = ""
     unit: str = ""
     val: str = ""
-    health: str = ""
+    min_val: str = ""
+    max_val: str = ""
+    broken: bool = False
 
 
 class EthernetForm(BaseModel):

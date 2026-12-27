@@ -3,7 +3,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from app.config import BASE_DIR
 from app.core.data_loader import get_equipment
-from app.core.signals import models, power, slots, states
+from app.core.signals import models, power, slots, telemetry
 
 # SVG-схемы собираются по записям конкретного щита.
 templates = Environment(
@@ -110,7 +110,7 @@ def get_cabinet(cabinet_id=None, device_id=None):
         ip=front.addr(device_id),
         power=power.get(model),
         slots=slots(model),
-        states=states,
+        readings=telemetry(device) if model in power else [],
         position=chain.index(device) + 1 if device in chain else None,
         drawing=front.body(
             model, device_id, device["fault"], *links[device_id], device["signals"]

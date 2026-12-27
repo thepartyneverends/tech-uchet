@@ -1,22 +1,4 @@
-// Показания обновляются без повторной загрузки карточки.
-function reading(key) {
-    const output = element('b', '—');
-    output.dataset.key = key;
-    return output;
-}
-async function refreshValues() {
-    try {
-        const values = await fetchAPI('/signals/values');
-        document.querySelectorAll('[data-key]').forEach(node => node.textContent = values[node.dataset.key] ?? '—');
-        byId('live').textContent = 'Обновлено в ' + new Date().toLocaleTimeString();
-    } catch (error) {
-        document.querySelectorAll('[data-key]').forEach(node => node.textContent = '—');
-        byId('live').textContent = 'Обновление недоступно';
-    }
-    setTimeout(refreshValues, 2000);
-}
-
-function editSignal(slot, signal, states) {
+function editSignal(slot, signal) {
     const dialog = byId('editor'),
         form = dialog.querySelector('form');
     byId('signal-title').textContent = slot;
@@ -24,13 +6,15 @@ function editSignal(slot, signal, states) {
     form.elements.namedItem('name').value = signal?.name || '';
     form.elements.unit.value = signal?.unit || (slot.startsWith('D') ? 'бит' : '');
     form.elements.val.value = signal?.val ?? 0;
-    form.elements.health.replaceChildren(...states.map(state => new Option(state, state)));
-    form.elements.health.value = signal?.health || states[0];
+    form.elements.min_val.value = signal?.min_val ?? 0;
+    form.elements.max_val.value = signal?.max_val ?? (slot.startsWith('D') ? 1 : 100);
+    form.elements.broken.checked = signal?.broken ?? false;
     byId('cancel').onclick = () => dialog.close();
     form.onsubmit = e => {
         e.preventDefault();
         save('/signals/', {
             ...Object.fromEntries(new FormData(form)),
+            broken: form.elements.broken.checked,
             op: 'save',
             device: pageId,
             slot,
@@ -43,28 +27,33 @@ function editSignal(slot, signal, states) {
 function showChannels(data, role) {
     const {
         device,
-        slots,
-        states
+        slots
     } = data;
     byId('counter').textContent = 'Каналы · подключено ' + Object.keys(device.signals).length + ' из ' + slots.length;
-    byId('edit-heading').hidden = role === 'operator';
+    byId('edit-heading').hidden = role !== 'admin';
+    document.querySelector('tbody').replaceChildren();
     for (const slot of slots) {
         const signal = device.signals[slot];
         const row = document.querySelector('tbody').insertRow();
         row.id = slot.replace(' ', '-');
         const lamp = element('i', '', 'dot');
         const fault = ['Сбой питания', 'Нет связи', 'Ошибка канала'].includes(device.raw);
-        lamp.style.background = !signal ? '#bdc9d1' : fault || signal.health === 'Ошибка' ? '#db3636' : signal.health === 'Предупреждение' ? '#df9b00' : '#009954';
+        lamp.style.background = !signal ? '#bdc9d1' : fault || signal.broken ? '#db3636' : signal.health === 'Предупреждение' ? '#df9b00' : '#009954';
         row.insertCell().append(lamp, slot);
         row.insertCell().textContent = signal?.name || 'Не подключен';
         const value = row.insertCell();
-        if (signal) value.append(reading(signal.id), ' ' + signal.unit);
-        else value.textContent = '—';
-        row.insertCell().textContent = signal ? (fault ? device.raw : signal.health) : '—';
-        if (role === 'operator') continue;
+        const unavailable = !data.position || fault || signal?.broken;
+        value.textContent = !signal || unavailable ? '—' : signal.val + ' ' + signal.unit;
+        row.insertCell().textContent = signal ? signal.min_val + ' … ' + signal.max_val : '—';
+        const state = row.insertCell();
+        state.textContent = !signal ? '—' : signal.broken ? 'Обрыв датчика' :
+            fault ? device.raw : !data.position ? 'Нет связи' : signal.health;
+        if (signal && (fault || signal.broken)) state.className = 'bad';
+        else if (signal?.health === 'Предупреждение') state.className = 'warning';
+        if (role !== 'admin') continue;
         const actions = row.insertCell();
-        if (!signal || role === 'admin') actions.append(button(signal ? 'Изменить' : 'Подключить', () => editSignal(slot, signal, states), 'secondary'));
-        if (signal && role === 'admin') actions.append(' ', button('Удалить', () => {
+        actions.append(button(signal ? 'Изменить' : 'Подключить', () => editSignal(slot, signal), 'secondary'));
+        if (signal) actions.append(' ', button('Удалить', () => {
             if (confirm('Удалить сигнал с ' + slot + '?')) save('/signals/', {
                 op: 'remove',
                 device: pageId,
@@ -73,6 +62,53 @@ function showChannels(data, role) {
             }, '#' + row.id);
         }, 'danger'));
     }
+}
+
+function renderReadings(data, role) {
+    const {device, position} = data;
+    byId('front').innerHTML = data.drawing;
+    const style = device.fault === 'Норма' ? 'ok' : device.fault === 'Предупреждение' ? 'warning' : 'bad';
+    byId('status').replaceChildren(element('b', device.fault, style));
+    const metrics = byId('metrics');
+    metrics.replaceChildren();
+    byId('channels').hidden = Boolean(data.power);
+    if (data.power) {
+        byId('status').append(element('h2', 'Диагностика блока питания'));
+        ['Выходное напряжение', 'Выходной ток', 'Температура блока', 'Мощность нагрузки'].forEach((label, i) => {
+            const item = element('div', label);
+            item.append(element('b', data.readings[i]));
+            metrics.append(item);
+        });
+    } else {
+        const missing = !position || device.raw === 'Нет связи';
+        metrics.append(element('span', 'Питание ' + (missing ? '—' : device.raw === 'Сбой питания' ? '17 В' : '24 В')),
+            element('span', 'Температура ' + (missing ? '—' : device.raw === 'Перегрев' ? '82 °C' : '37 °C')));
+        for (const item of device.service) {
+            const value = missing || device.raw === 'Сбой питания' ? '—' : item.val + ' ' + item.unit;
+            metrics.append(element('span', item.name + ' ' + value));
+        }
+        showChannels(data, role);
+    }
+    byId('live').textContent = 'Показания задаёт администратор. Границы диапазона входят в норму.';
+}
+
+// У мастера и оператора обновляем карточку, если администратор изменил данные.
+function watchDevice(previous, role) {
+    setTimeout(async () => {
+        try {
+            const data = await fetchAPI('/devices/' + pageId);
+            if (data.position !== previous.position) return location.reload();
+            if (JSON.stringify(data.device) !== JSON.stringify(previous.device) || byId('live').classList.contains('bad')) {
+                renderReadings(data, role);
+                byId('live').classList.remove('bad');
+            }
+            previous = data;
+        } catch {
+            byId('live').classList.add('bad');
+            byId('live').textContent = 'Нет связи с сервером. Отображены последние сохранённые данные.';
+        }
+        watchDevice(previous, role);
+    }, 3000);
 }
 
 initPage(async role => {
@@ -85,7 +121,7 @@ initPage(async role => {
     } = data;
     setPath(site, cabinet);
     document.querySelector('h1').textContent = device.name + ' · ' + device.inventory;
-    byId('front').innerHTML = data.drawing;
+
     const info = byId('description');
     const source = link('ОВЕН ' + device.name + ' ↗', data.source);
     source.target = '_blank';
@@ -94,25 +130,10 @@ initPage(async role => {
         element('p', position ? 'Ethernet · позиция ' + position : 'Ethernet не подключён. Показания недоступны.'));
     if (role !== 'operator') info.append(link('Настроить в щите', pageUrl('cabinet', cabinet.id) + '#lan'), element('br'));
     info.append(source);
-    byId('status').append(element('b', device.fault, device.fault === 'Норма' ? 'ok' : 'bad'));
-    const metrics = byId('metrics');
-    if (data.power) {
-        byId('channels').hidden = true;
-        byId('status').append(element('h2', 'Диагностика блока питания'), element('small', 'Учебная имитация измерений · ' + data.power + ' В'));
-        ['Выходное напряжение', 'Выходной ток', 'Температура блока', 'Мощность нагрузки'].forEach((label, i) => {
-            const item = element('div', label);
-            item.append(reading('ps' + pageId + '-' + i));
-            metrics.append(item);
-        });
-    } else {
-        const missing = !position || device.fault === 'Нет связи';
-        metrics.append(element('span','Питание ' + (missing ? '—' : device.fault === 'Сбой питания' ? '17 В' : '24 В')), element('span','Температура ' + (missing ? '—' : device.fault === 'Перегрев' ? '82 °C' : '37 °C')));
-        for (const item of device.service) metrics.append(item.name, reading(item.id), item.unit);
-        showChannels(data, role);
-    }
-    refreshValues();
+    renderReadings(data, role);
+    if (role !== 'admin') watchDevice(data, role);
     if (role === 'admin') {
-        const form = section('Имитация состояния');
+        const form = section('Состояние устройства');
         const select = element('select');
         for (const state of ['Норма', 'Перегрев', 'Сбой питания', 'Нет связи']) select.add(new Option(state, state));
         select.value = device.raw;

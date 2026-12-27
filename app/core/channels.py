@@ -4,12 +4,12 @@ import psycopg
 from fastapi import HTTPException
 
 from app.core import database as db
-from app.core.signals import slots, states
+from app.core.signals import slots, channel_status
 from app.models.equipment import SignalForm
 
 
 def update_channel(form: SignalForm, role: str):
-    if role not in ("admin", "master"):
+    if role != "admin":
         raise HTTPException(403)
     device_id = int(form.device)
     slot = form.slot
@@ -23,45 +23,37 @@ def update_channel(form: SignalForm, role: str):
             channel = connection.execute(
                 "select * from channel where device=%s and slot=%s", (device_id, slot)
             ).fetchone()
-            if channel and role != "admin":
-                raise HTTPException(403)
             if str(channel["id"] if channel else "") != form.previous:
                 raise ValueError
             if form.op == "remove":
-                if not channel or role != "admin":
+                if not channel:
                     raise HTTPException(403)
                 connection.execute("delete from channel where id=%s", (channel["id"],))
                 msg = "Отключён " + channel["name"]
             else:
-                name, unit, val, health = (
-                    form.name.strip(),
-                    form.unit.strip(),
-                    float(form.val),
-                    form.health,
-                )
-                if (
-                    not name
-                    or not unit
-                    or not math.isfinite(val)
-                    or health not in states
-                ):
+                name, unit = form.name.strip(), form.unit.strip()
+                val, low, high = map(float, (form.val, form.min_val, form.max_val))
+                if not name or not unit or not all(map(math.isfinite, (val, low, high))):
                     raise ValueError
-                args = (name, unit, val, health, device_id, slot)
+                if low >= high:
+                    raise HTTPException(422, "Минимум должен быть меньше максимума")
+                args = (name, unit, val, low, high, form.broken, device_id, slot)
                 if channel:
                     connection.execute(
-                        "update channel set name=%s,unit=%s,val=%s,health=%s where device=%s and slot=%s",
-                        args,
+                        "UPDATE channel SET name=%s, unit=%s, val=%s, min_val=%s, "
+                        "max_val=%s, broken=%s WHERE device=%s AND slot=%s", args
                     )
                 else:
                     connection.execute(
-                        "insert into channel(name,unit,val,health,device,slot) values(%s,%s,%s,%s,%s,%s)",
-                        args,
+                        "INSERT INTO channel(name, unit, val, min_val, max_val, broken, device, slot) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", args
                     )
-                msg = f"{name} · {health}"
+                status = channel_status(dict(val=val, min_val=low, max_val=high, broken=form.broken))
+                msg = f"{name} · {val} {unit} · {status}"
             connection.execute(
                 "insert into event(actor,detail) values(%s,%s)",
                 (
-                    "Мастер" if role == "master" else "Администратор",
+                    "Администратор",
                     f"{device['inventory']} · {slot} · {msg}",
                 ),
             )

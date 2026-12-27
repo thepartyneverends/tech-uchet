@@ -71,17 +71,35 @@ class StandTest(unittest.TestCase):
             name="Проверка",
             val="2",
             unit="А",
-            health="Ошибка",
+            min_val="0", max_val="1", broken=True,
         )
         self.rejected(403, update_channel, form, "operator")
         self.rejected(
             400, update_channel, form.model_copy(update={"slot": "AI 09"}), "admin"
         )
-        update_channel(form, "master")
+        self.rejected(403, update_channel, form, "master")
+        self.rejected(422, update_channel, form.model_copy(update={"min_val": "1"}), "admin")
+        update_channel(form, "admin")
         card = self.loader.get_cabinet(device_id=2)
         channel = card["device"]["signals"][form.slot]
-        self.assertEqual(channel["health"], "Ошибка")
+        self.assertEqual(channel["health"], "Обрыв датчика")
+        from app.core.signals import get_values
         form.previous = str(channel["id"])
+        self.assertEqual(get_values()[form.previous], "—")
+        self.assertIn("#db3636", card["drawing"])
+        form.broken = False
+        for value in ("-1", "2", "0", "1"):
+            form.val = value
+            update_channel(form, "admin")
+            card = self.loader.get_cabinet(device_id=2)
+            signal = card["device"]["signals"][form.slot]
+            warning = value in ("-1", "2")
+            self.assertEqual(signal["health"], "Предупреждение" if warning else "Норма")
+            self.assertEqual(get_values()[form.previous], float(value))
+            if warning:
+                self.assertIn("#df9b00", card["drawing"])
+                self.assertIn("#df9b00", self.loader.get_cabinet(cabinet_id=1)["drawing"])
+        self.assertEqual(get_values(), get_values())
         form.op = "remove"
         self.rejected(403, update_channel, form, "master")
         update_channel(form, "admin")

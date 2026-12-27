@@ -33,7 +33,7 @@
             <h2 id="counter"></h2>
             <div class="table-container">
                 <table class="channels">
-                    <thead><tr><th>Канал</th><th>Сигнал</th><th>Значение</th><th>Состояние</th><th id="edit-heading">Действия</th></tr></thead>
+                    <thead><tr><th>Канал</th><th>Сигнал</th><th>Значение</th><th>Диапазон</th><th>Состояние</th><th id="edit-heading">Действия</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>
@@ -45,8 +45,13 @@
                 <h2 id="signal-title"></h2>
                 <label>Название сигнала<input name="name" required></label>
                 <label>Единица измерения<input name="unit" required></label>
-                <label>Базовое значение<input type="number" step="any" name="val" required></label>
-                <label>Состояние сигнала<select name="health"></select></label>
+                <label>Показание<input type="number" step="any" name="val" required></label>
+                <div class="limits">
+                    <label>Минимум<input type="number" step="any" name="min_val" required></label>
+                    <label>Максимум<input type="number" step="any" name="max_val" required></label>
+                </div>
+                <small>За пределами диапазона загорится жёлтый индикатор.</small>
+                <label class="break"><input name="broken" type="checkbox"> Имитировать обрыв датчика</label>
                 <p class="bad" role="alert"></p>
                 <div class="actions">
                     <button class="secondary" type="button" id="cancel">Отмена</button>

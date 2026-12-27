@@ -48,3 +48,9 @@
     .device-info svg {width: 120px;}
     .channels td {padding: 8px 12px;}
 }
+
+.limits {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px}
+.limits input, .limits label {min-width: 0}
+#editor .break {display: flex; align-items: center; cursor: pointer}
+.break input {width: 18px; height: 18px; accent-color: #b92525}
+.channels td:nth-child(4) {white-space: nowrap}

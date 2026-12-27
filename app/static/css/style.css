@@ -356,3 +356,5 @@ dialog h2 {
     .card-title {margin-bottom: 4px;}
     .metric-value {font-size: 1.55rem;}
 }
+
+.warning {color: #956100; font-weight: 600}

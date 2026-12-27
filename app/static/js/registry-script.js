@@ -5,7 +5,7 @@ initPage(async () => {
         const row = table.insertRow();
         row.insertCell().append(link(item.inventory, pageUrl('device', item.id)));
         for (const key of ['name', 'site', 'cabinet', 'fault']) row.insertCell().textContent = item[key];
-        row.lastChild.className = item.fault === 'Норма' ? 'ok' : 'bad';
+        row.lastChild.className = item.fault === 'Норма' ? 'ok' : item.fault === 'Предупреждение' ? 'warning' : 'bad';
     }
 
     function search() {
