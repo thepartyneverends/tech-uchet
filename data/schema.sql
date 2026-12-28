@@ -102,3 +102,31 @@ BEGIN
                          ADD CONSTRAINT channel_limits CHECK (min_val < max_val);
     INSERT INTO versioning VALUES ('channel-limits-v1');
 END $$;
+
+-- Сохраняем прежнюю нумерацию и пропускаем адреса, занятые вручную.
+ALTER TABLE device ADD COLUMN IF NOT EXISTS ip inet
+    CHECK (family(ip) = 4 AND masklen(ip) = 32);
+CREATE UNIQUE INDEX IF NOT EXISTS device_ip_unique ON device (ip);
+
+CREATE OR REPLACE FUNCTION assign_device_ip() RETURNS trigger AS $$
+DECLARE
+    n integer;
+BEGIN
+    FOR i IN 0..65023 LOOP
+        n := (NEW.id % 65024 + i) % 65024;
+        NEW.ip := format('10.26.%s.%s', n / 254, n % 254 + 1)::inet;
+        IF NOT EXISTS (SELECT 1 FROM device WHERE ip = NEW.ip) THEN
+            RETURN NEW;
+        END IF;
+    END LOOP;
+    RAISE EXCEPTION 'Нет свободных IP-адресов';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS device_auto_ip ON device;
+CREATE TRIGGER device_auto_ip BEFORE INSERT OR UPDATE OF ip ON device
+    FOR EACH ROW WHEN (NEW.ip IS NULL) EXECUTE FUNCTION assign_device_ip();
+
+-- При первом запуске после обновления заполняем старые записи.
+UPDATE device SET ip = NULL WHERE ip IS NULL;
+ALTER TABLE device ALTER COLUMN ip SET NOT NULL;

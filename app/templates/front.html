@@ -2,7 +2,6 @@
 {%- set h=signals.get(key) -%}
 {{- '#c9cfd1' if not h else '#db3636' if fault == 'Сбой питания' or h.broken else '#367eb5' if h.val is none else '#df9b00' if h.health=='Предупреждение' else '#009954' -}}
 {%- endmacro %}
-{% macro addr(i) %}10.26.{{i//254}}.{{i%254+1}}{% endmacro %}
 {% macro label(name) %}{{name}}{% if name=='ПЛК210' %}-11{% elif name=='ПЛК200' %}-01{% endif %}{% endmacro %}
 {% macro summary(name) %}{% if name in power %}1 выход · {{power[name]}} В{% endif %}{% for kind,n in catalog.get(name,{}).get("io",[]) %}{{n}} {{kind}}{{' · ' if not loop.last}}{% endfor %}{% endmacro %}
 
@@ -17,7 +16,7 @@
 </g>
 {% endmacro %}
 
-{% macro body(name,id=0,fault='Норма',signals={}) %}
+{% macro body(name,ip=None,fault='Норма',signals={}) %}
 {% set plc=name=='ПЛК210' %}{% set on=fault != 'Сбой питания' %}
 <g class="elec">
 <rect x="13" y="13" width="158" height="264" rx="4" fill="#0002"/>
@@ -27,7 +26,7 @@
 <text x="161" y="34" text-anchor="end" font-weight="600">{{label(name)}}</text>
 <g transform="translate(42 59)">
 <title>Работа · диагностика</title>
-<circle r="4.5" fill="{{'#009954' if id and on else '#ccc'}}"/>
+<circle r="4.5" fill="{{'#009954' if ip and on else '#ccc'}}"/>
 <path d="M17 -8L25 0L17 8L9 0Z M17 -4V4" stroke="#222" fill="none" stroke-width="1.6"/>
 <circle cx="76" r="4.5" fill="{{'#ccc' if fault=='Норма' else '#e4a300' if fault=='Предупреждение' else '#dc3131'}}"/>
 <g transform="translate(93 0)" stroke="#222" fill="none" stroke-linecap="round">
@@ -73,7 +72,7 @@
 <text x="90" y="228" class="num">{{summary(name)}}</text>
 {% endif %}
 <rect x="20" y="243" width="140" height="22" rx="2" fill="#f3f3f3" stroke="#999"/>
-<text x="90" y="258" text-anchor="middle" style="font:13px Consolas,monospace">IP {{addr(id) if id else '—'}}</text>
+<text x="90" y="258" text-anchor="middle" style="font:13px Consolas,monospace">IP {{ip or '—'}}</text>
 </g>
 {% endmacro %}
 {% macro preview(name) %}<svg viewBox="0 -8 180 290" aria-label="{{name}}">{{body(name)}}</svg>{% endmacro %}

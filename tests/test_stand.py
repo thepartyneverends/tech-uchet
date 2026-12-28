@@ -49,6 +49,33 @@ class StandTest(unittest.TestCase):
         self.assertEqual(len(card["slots"]), 8)
         self.assertEqual(len(card["device"]["signals"]), 2)
 
+    def test_ip(self):
+        from app.core import database
+        from app.core.equipment import set_ip
+        from app.models.equipment import DeviceAddress
+
+        original = self.loader.get_cabinet(device_id=2)["ip"]
+        self.assertEqual(original, "10.26.0.3")
+        with self.assertRaises(ValueError):
+            DeviceAddress(ip="10.26.1.1/16")
+        address = DeviceAddress(ip="192.168.10.11")
+        with self.assertRaises(HTTPException) as error:
+            set_ip(2, address, "operator")
+        self.assertEqual(error.exception.status_code, 403)
+        set_ip(2, address, "master")
+        try:
+            database.initialize()
+            card = self.loader.get_cabinet(device_id=2)
+            self.assertEqual(card["ip"], str(address.ip))
+            self.assertIn("IP 192.168.10.11<", card["drawing"])
+            rail = self.loader.get_cabinet(cabinet_id=card["cabinet"]["id"])
+            self.assertIn("IP 192.168.10.11<", rail["drawing"])
+            with self.assertRaises(HTTPException) as error:
+                set_ip(1, address, "admin")
+            self.assertEqual(error.exception.status_code, 409)
+        finally:
+            set_ip(2, DeviceAddress(ip=original), "admin")
+
     def test_restart(self):
         from app.core import database
 

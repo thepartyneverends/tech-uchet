@@ -1,5 +1,6 @@
 """Данные форм оборудования."""
 
+from ipaddress import IPv4Address
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -13,6 +14,10 @@ class EditForm(BaseModel):
     site: int | None = None
     cabinet: int | None = None
     inventory: str = ""
+
+
+class DeviceAddress(BaseModel):
+    ip: IPv4Address
 
 
 class DeviceParameters(BaseModel):

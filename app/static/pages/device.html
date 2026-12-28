@@ -30,6 +30,16 @@
             <svg id="front" viewBox="0 -8 180 290"></svg>
             <div id="description"></div>
         </div>
+        <dialog id="ip-editor">
+            <form>
+                <label>IPv4-адрес без маски
+                    <input name="ip" required maxlength="15" placeholder="10.26.0.2" autocomplete="off">
+                </label>
+                <p role="alert" class="bad"></p>
+                <button>Сохранить</button>
+                <button type="button" class="secondary">Отмена</button>
+            </form>
+        </dialog>
         <div id="status"></div>
         <div class="metrics" id="metrics"></div>
         <small id="limits"></small>

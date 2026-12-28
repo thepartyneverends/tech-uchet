@@ -1,4 +1,4 @@
-{% from 'front.html' import body, addr, summary %}
+{% from 'front.html' import body, summary %}
 {% set width=[200*devices|length,240]|max %}
 
 <div class="panel">
@@ -11,9 +11,9 @@
 {% for m in devices %}
 {% set i=loop.index0 %}{% set x=10+i*200 %}
 <a href="/pages/device.html?id={{m.id}}" aria-label="{{m.name}} {{m.inventory}} · {{m.fault}}">
-<title>{{m.name}} · {{summary(m.name)}} · {{addr(m.id)}} · Открыть каналы</title>
+<title>{{m.name}} · {{summary(m.name)}} · {{m.ip}} · Открыть каналы</title>
 <g transform="translate({{x}} 18)">
-{{body(m.name,m.id,m.fault,m.signals)}}
+{{body(m.name,m.ip,m.fault,m.signals)}}
 <text x="90" y="300" text-anchor="middle" font-size="14" font-weight="600">{{m.inventory}}</text>
 <text x="90" y="322" text-anchor="middle" font-size="13">{{'●' if m.fault=='Норма' else '⚠'}} {{m.fault}}</text>
 </g></a>

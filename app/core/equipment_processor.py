@@ -83,12 +83,12 @@ def get_cabinet(cabinet_id=None, device_id=None):
         source=models[model]["source"],
         label=front.label(model),
         summary=front.summary(model),
-        ip=front.addr(device_id),
+        ip=device["ip"],
         power=power.get(model),
         slots=slots(model),
         readings=telemetry(device) if model in power else [],
         drawing=front.body(
-            model, device_id, device["fault"], device["signals"]
+            model, device["ip"], device["fault"], device["signals"]
         ),
     )
 

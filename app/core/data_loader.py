@@ -11,7 +11,7 @@ class DataLoader:
                 db.execute(f"SELECT {columns} FROM {table} ORDER BY id").fetchall()
                 for table, columns in (
                     ("site", "*"), ("cabinet", "*"),
-                    ("device", "id, cabinet, name, inventory, voltage, temperature, load_current"),
+                    ("device", "id, cabinet, name, inventory, host(ip) AS ip, voltage, temperature, load_current"),
                     ("channel", "*"),
                 )
             ]

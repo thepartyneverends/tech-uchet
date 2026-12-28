@@ -71,6 +71,7 @@ function showChannels(data, role) {
 
 function renderReadings(data, role) {
     const {device} = data;
+    byId('device-ip').textContent = data.ip;
     byId('front').innerHTML = data.drawing;
     const style = device.fault === 'Норма' ? 'ok' : device.fault === 'Предупреждение' ? 'warning' : 'bad';
     const status = device.issues.length ? device.issues.join(' · ') : device.fault;
@@ -130,7 +131,26 @@ initPage(async role => {
     const source = link('ОВЕН ' + device.name + ' ↗', data.source);
     source.target = '_blank';
     source.rel = 'noopener';
-    info.append(element('b', data.label + ' · ' + data.group), element('p', data.summary), element('p', 'IP ' + data.ip + ' / 16'));
+    const ip = element('span', '');
+    ip.id = 'device-ip';
+    const row = element('p', '');
+    row.append('IP ', ip);
+    if (role === 'admin' || role === 'master') {
+        const dialog = byId('ip-editor');
+        const form = dialog.querySelector('form');
+        row.append(' ', button('Изменить IP', () => {
+            form.elements.ip.value = ip.textContent;
+            dialog.querySelector('[role=alert]').textContent = '';
+            dialog.showModal();
+            form.elements.ip.select();
+        }, 'secondary'));
+        form.querySelector('button[type=button]').onclick = () => dialog.close();
+        form.onsubmit = event => {
+            event.preventDefault();
+            save('/devices/' + pageId + '/ip', {ip: form.elements.ip.value.trim()});
+        };
+    }
+    info.append(element('b', data.label + ' · ' + data.group), element('p', data.summary), row);
     info.append(source);
     renderReadings(data, role);
     if (role !== 'admin') watchDevice(data, role);

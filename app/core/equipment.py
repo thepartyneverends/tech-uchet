@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from app.config import ROLES as roles
 from app.core import database as db
 from app.core import signals
-from app.models.equipment import DeviceParameters, EditForm
+from app.models.equipment import DeviceAddress, DeviceParameters, EditForm
 
 tables = ("site", "cabinet", "device")
 catalog = signals.models
@@ -95,6 +95,24 @@ def edit_equipment(form: EditForm, role: str):
             409, "Проверьте уникальность, заполнение полей и наличие вложенных записей."
         )
     return {"message": msg}
+
+
+def set_ip(device_id: int, address: DeviceAddress, role: str):
+    if role not in ("admin", "master"):
+        raise HTTPException(403)
+    try:
+        with db.connect() as connection:
+            device = connection.execute(
+                "UPDATE device SET ip=%s WHERE id=%s RETURNING inventory",
+                (address.ip, device_id),
+            ).fetchone()
+            if not device:
+                raise HTTPException(404, "Устройство не найдено")
+            detail = f"{device['inventory']} · IP изменён на {address.ip}"
+            connection.execute("INSERT INTO event(actor, detail) VALUES (%s, %s)", (roles[role], detail))
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(409, "Этот IP-адрес уже занят другим устройством")
+    return {"message": "IP-адрес сохранён"}
 
 
 def set_parameters(device_id: int, params: DeviceParameters, role: str):
