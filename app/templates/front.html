@@ -1,6 +1,6 @@
 {% macro lamp(signals,key,fault) -%}
 {%- set h=signals.get(key) -%}
-{{- '#c9cfd1' if not h else '#db3636' if fault == 'Сбой питания' or h.broken else '#df9b00' if h.health=='Предупреждение' else '#009954' -}}
+{{- '#c9cfd1' if not h else '#db3636' if fault == 'Сбой питания' or h.broken else '#367eb5' if h.val is none else '#df9b00' if h.health=='Предупреждение' else '#009954' -}}
 {%- endmacro %}
 {% macro addr(i) %}10.26.{{i//254}}.{{i%254+1}}{% endmacro %}
 {% macro label(name) %}{{name}}{% if name=='ПЛК210' %}-11{% elif name=='ПЛК200' %}-01{% endif %}{% endmacro %}

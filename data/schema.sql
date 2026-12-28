@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS channel (
     device integer NOT NULL REFERENCES device ON DELETE CASCADE,
     name text NOT NULL,
     unit text NOT NULL,
-    val double precision NOT NULL,
+    val double precision,
     slot text,
     health text NOT NULL DEFAULT 'Норма',
     UNIQUE (device, name),
@@ -63,6 +63,9 @@ CREATE TABLE IF NOT EXISTS event (
 CREATE TABLE IF NOT EXISTS versioning (
     tag text PRIMARY KEY
 );
+
+-- Новый датчик мастера не имеет показания до первого ввода администратором.
+ALTER TABLE channel ALTER COLUMN val DROP NOT NULL;
 
 -- При первом обновлении сохраняем показания уже настроенных каналов.
 ALTER TABLE channel ADD COLUMN IF NOT EXISTS min_val double precision;

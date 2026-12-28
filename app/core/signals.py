@@ -55,6 +55,8 @@ def seed_supply(c, cabinet):
 def channel_status(channel):
     if channel["broken"]:
         return "Обрыв датчика"
+    if channel["val"] is None:
+        return "Нет показания"
     if not channel["min_val"] <= channel["val"] <= channel["max_val"]:
         return "Предупреждение"
     return "Норма"
@@ -97,6 +99,6 @@ def get_values():
             for i, value in enumerate(telemetry(device)):
                 result[f"ps{device['id']}-{i}"] = value
         for row in device["signals"].values():
-            unavailable = device["raw"] == "Сбой питания" or row["broken"]
+            unavailable = device["raw"] == "Сбой питания" or row["broken"] or row["val"] is None
             result[str(row["id"])] = "—" if unavailable else row["val"]
     return result

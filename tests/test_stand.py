@@ -107,6 +107,41 @@ class StandTest(unittest.TestCase):
             form.slot, self.loader.get_cabinet(device_id=2)["device"]["signals"]
         )
 
+    def test_master_channels(self):
+        from app.core.channels import update_channel
+        from app.core.signals import get_values
+        from app.core.data_loader import get_events
+        from app.models.equipment import SignalForm
+
+        def read():
+            return self.loader.get_cabinet(device_id=2)["device"]["signals"]["AI 07"]
+
+        form = SignalForm(op="save", device=2, slot="AI 07", name="Контроль",
+                          unit="В", min_val="1", max_val="5")
+        self.rejected(403, update_channel, form, "operator")
+        for params in ({"val": "0"}, {"broken": False}, {"broken": True}):
+            self.rejected(403, update_channel, form.model_copy(update=params), "master")
+        update_channel(form, "master")
+        channel = read()
+        form.previous = str(channel["id"])
+        self.assertIsNone(channel["val"])
+        self.assertEqual(channel["health"], "Нет показания")
+        self.assertEqual(get_values()[form.previous], "—")
+        update_channel(form.model_copy(update={"val": "3", "broken": True}), "admin")
+        form.name, form.unit, form.max_val = "Давление", "бар", "4"
+        update_channel(form, "master")
+        channel = read()
+        self.assertEqual((channel["name"], channel["unit"], channel["max_val"]),
+                         ("Давление", "бар", 4))
+        self.assertEqual((channel["val"], channel["broken"]), (3, True))
+        self.rejected(403, update_channel, form.model_copy(update={"broken": False}), "master")
+        self.rejected(403, update_channel, form.model_copy(update={"val": "2"}), "master")
+        form.op = "remove"
+        self.rejected(403, update_channel, form, "operator")
+        update_channel(form, "master")
+        self.assertNotIn(form.slot, self.loader.get_cabinet(device_id=2)["device"]["signals"])
+        self.assertEqual(get_events()[0]["actor"], "Мастер")
+
     def test_new_device(self):
         from app.core.equipment import edit_equipment
         from app.core.channels import update_channel

@@ -1,11 +1,15 @@
-function editSignal(slot, signal) {
+function editSignal(slot, signal, role) {
+    const canSimulate = role === 'admin';
     const dialog = byId('editor'),
         form = dialog.querySelector('form');
     byId('signal-title').textContent = slot;
     dialog.querySelector('[role=alert]').textContent = '';
     form.elements.namedItem('name').value = signal?.name || '';
     form.elements.unit.value = signal?.unit || (slot.startsWith('D') ? 'бит' : '');
-    form.elements.val.value = signal?.val ?? 0;
+    byId('reading-field').hidden = byId('break-field').hidden = !canSimulate;
+    byId('master-note').hidden = canSimulate;
+    form.elements.val.disabled = form.elements.broken.disabled = !canSimulate;
+    form.elements.val.value = signal ? signal.val ?? '' : 0;
     form.elements.min_val.value = signal?.min_val ?? 0;
     form.elements.max_val.value = signal?.max_val ?? (slot.startsWith('D') ? 1 : 100);
     form.elements.broken.checked = signal?.broken ?? false;
@@ -14,7 +18,7 @@ function editSignal(slot, signal) {
         e.preventDefault();
         save('/signals/', {
             ...Object.fromEntries(new FormData(form)),
-            broken: form.elements.broken.checked,
+            ...(canSimulate ? {broken: form.elements.broken.checked} : {}),
             op: 'save',
             device: pageId,
             slot,
@@ -30,7 +34,8 @@ function showChannels(data, role) {
         slots
     } = data;
     byId('counter').textContent = 'Каналы · подключено ' + Object.keys(device.signals).length + ' из ' + slots.length;
-    byId('edit-heading').hidden = role !== 'admin';
+    const canEdit = role === 'admin' || role === 'master';
+    byId('edit-heading').hidden = !canEdit;
     document.querySelector('tbody').replaceChildren();
     for (const slot of slots) {
         const signal = device.signals[slot];
@@ -38,11 +43,11 @@ function showChannels(data, role) {
         row.id = slot.replace(' ', '-');
         const lamp = element('i', '', 'dot');
         const fault = device.raw === 'Сбой питания';
-        lamp.style.background = !signal ? '#bdc9d1' : fault || signal.broken ? '#db3636' : signal.health === 'Предупреждение' ? '#df9b00' : '#009954';
+        lamp.style.background = !signal ? '#bdc9d1' : fault || signal.broken ? '#db3636' : signal.val === null ? '#367eb5' : signal.health === 'Предупреждение' ? '#df9b00' : '#009954';
         row.insertCell().append(lamp, slot);
         row.insertCell().textContent = signal?.name || 'Не подключен';
         const value = row.insertCell();
-        const unavailable = fault || signal?.broken;
+        const unavailable = fault || signal?.broken || signal?.val === null;
         value.textContent = !signal || unavailable ? '—' : signal.val + ' ' + signal.unit;
         row.insertCell().textContent = signal ? signal.min_val + ' … ' + signal.max_val : '—';
         const state = row.insertCell();
@@ -50,9 +55,9 @@ function showChannels(data, role) {
             fault ? device.raw : signal.health;
         if (signal && (fault || signal.broken)) state.className = 'bad';
         else if (signal?.health === 'Предупреждение') state.className = 'warning';
-        if (role !== 'admin') continue;
+        if (!canEdit) continue;
         const actions = row.insertCell();
-        actions.append(button(signal ? 'Изменить' : 'Подключить', () => editSignal(slot, signal), 'secondary'));
+        actions.append(button(signal ? 'Изменить' : 'Подключить', () => editSignal(slot, signal, role), 'secondary'));
         if (signal) actions.append(' ', button('Удалить', () => {
             if (confirm('Удалить сигнал с ' + slot + '?')) save('/signals/', {
                 op: 'remove',
@@ -92,7 +97,7 @@ function renderReadings(data, role) {
     byId('live').textContent = data.power ? 'Мощность равна произведению напряжения и тока.' : 'Границы диапазона канала входят в норму.';
 }
 
-// У мастера и оператора обновляем карточку, если администратор изменил данные.
+// У мастера и оператора обновляем карточку, если данные изменились.
 function watchDevice(previous, role) {
     setTimeout(async () => {
         try {
